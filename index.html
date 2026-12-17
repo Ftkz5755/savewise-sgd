@@ -3,1672 +3,379 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SaveWise SGD — Personal Expense & Wealth Tracker</title>
-  
-  <!-- Tailwind CSS -->
+  <title>SaveWise SGD — Personal Finance</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <!-- Google Fonts -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
-          colors: {
-            emerald: {
-              50: '#ecfdf5',
-              100: '#d1fae5',
-              500: '#10b981',
-              600: '#059669',
-              700: '#047857',
-              800: '#065f46',
-            }
-          }
-        }
-      }
-    }
-  </script>
-
-  <style>
-    body {
-      background-color: #f4f7f5;
-      color: #1f2937;
-      -webkit-tap-highlight-color: transparent;
-    }
-    /* Custom thin scrollbar */
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 16px); }
-    @keyframes pulse-subtle {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.03); }
-    }
-    .ai-fab-pulse { animation: pulse-subtle 3s infinite ease-in-out; }
-  </style>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="min-h-screen flex flex-col items-center">
+<body class="bg-slate-50 text-slate-800 antialiased pb-24">
 
-  <!-- ==================== AUTH SCREEN ==================== -->
-  <div id="auth-screen" class="hidden w-full max-w-md min-h-screen flex flex-col justify-center px-6 py-10">
-    <div class="bg-white rounded-3xl shadow-sm border border-emerald-100 p-8 text-center">
-      <div class="w-14 h-14 bg-emerald-600 text-white rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-md shadow-emerald-200">
-        <i data-lucide="leaf" class="w-8 h-8"></i>
-      </div>
-      <h1 class="text-2xl font-bold text-gray-900">SaveWise SGD</h1>
-      <p class="text-sm text-gray-500 mt-1 mb-6">Smart personal expense tracking, passive/active income & AI coaching.</p>
-
-      <div id="firebase-warning" class="hidden mb-4 p-3 rounded-xl bg-amber-50 border border-amber-200 text-left text-xs text-amber-800">
-        <strong>Firebase Config Not Set Yet:</strong> Paste your Firebase config in <code>index.html</code> for cloud sync, or use <strong>Local Browser Mode</strong> below right now.
-      </div>
-
-      <button id="btn-google-signin" class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm flex items-center justify-center gap-2 transition">
-        <i data-lucide="cloud" class="w-5 h-5"></i>
-        Sign in with Google (Cloud Sync)
-      </button>
-
-      <div class="my-4 flex items-center gap-3 text-xs text-gray-400">
-        <div class="h-px bg-gray-200 flex-1"></div>
-        <span>OR</span>
-        <div class="h-px bg-gray-200 flex-1"></div>
-      </div>
-
-      <form id="email-auth-form" class="space-y-3 text-left">
-        <input type="email" id="auth-email" placeholder="Email address" required class="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-emerald-500" />
-        <input type="password" id="auth-password" placeholder="Password (min 6 chars)" required class="w-full px-3.5 py-2.5 text-sm border border-gray-200 rounded-xl focus:outline-none focus:border-emerald-500" />
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <button type="submit" data-mode="login" class="py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold text-sm rounded-xl transition">Log In</button>
-          <button type="submit" data-mode="signup" class="py-2.5 border border-emerald-200 hover:bg-emerald-50 text-emerald-700 font-semibold text-sm rounded-xl transition">Sign Up</button>
-        </div>
-      </form>
-
-      <button id="btn-local-mode" class="mt-6 w-full py-2.5 text-xs font-medium text-gray-500 hover:text-emerald-700 underline">
-        Continue without Cloud Sign-In (Save Locally on Device)
-      </button>
-      <p id="auth-error" class="mt-3 text-xs text-red-600 hidden"></p>
-    </div>
-  </div>
-
-  <!-- ==================== MAIN APP SHELL ==================== -->
-  <div id="app-shell" class="hidden w-full max-w-lg min-h-screen flex flex-col pb-24">
-    
-    <!-- TOP HEADER -->
-    <header class="sticky top-0 z-20 bg-[#f4f7f5]/90 backdrop-blur-md px-4 pt-4 pb-3 flex items-center justify-between border-b border-emerald-100/80">
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-emerald-100 px-4 py-3">
+    <div class="max-w-md mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <div class="w-8 h-8 bg-emerald-600 text-white rounded-xl flex items-center justify-center shadow-sm">
-          <i data-lucide="leaf" class="w-4 h-4"></i>
-        </div>
-        <div>
-          <h1 class="font-bold text-gray-900 text-base leading-tight">SaveWise <span class="text-emerald-600">SGD</span></h1>
-          <p id="sync-status-label" class="text-[11px] text-gray-500 flex items-center gap-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> Synced
-          </p>
-        </div>
+        <i class="fa-solid fa-seedling text-emerald-600 text-xl"></i>
+        <h1 class="font-bold text-lg tracking-tight text-slate-900">SaveWise <span class="text-emerald-600">SGD</span></h1>
       </div>
 
       <div class="flex items-center gap-2">
-        <!-- Global Month Selector -->
-        <input type="month" id="global-month-picker" class="bg-white border border-emerald-200 text-gray-800 text-xs font-semibold rounded-xl px-2.5 py-1.5 shadow-xs focus:outline-none focus:border-emerald-500" />
-        <button id="btn-account-menu" title="Account & Settings" class="p-2 bg-white border border-gray-200 rounded-xl text-gray-600 hover:text-emerald-700">
-          <i data-lucide="user" class="w-4 h-4"></i>
+        <!-- Month Selector -->
+        <input type="month" id="globalMonthPicker" class="text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+
+        <!-- Notification Bell -->
+        <div class="relative">
+          <button id="notifBtn" class="relative p-2 rounded-full hover:bg-slate-100 text-slate-600 transition" aria-label="Notifications">
+            <i class="fa-regular fa-bell text-lg"></i>
+            <span id="notifBadge" class="hidden absolute top-1 right-1 w-2 h-2 bg-rose-500 rounded-full"></span>
+          </button>
+          <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50">
+            <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-100">
+              <span class="text-xs font-semibold text-slate-700">Alerts & Updates</span>
+              <button id="clearNotifBtn" class="text-[11px] text-emerald-600 hover:underline">Mark read</button>
+            </div>
+            <ul id="notifList" class="space-y-2 max-h-60 overflow-y-auto text-xs text-slate-600">
+              <li class="text-slate-400 italic py-2 text-center">No new alerts right now.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Settings / Sync Icon -->
+        <button id="settingsBtn" class="p-2 rounded-full hover:bg-slate-100 text-slate-600 transition" title="Allowance & Cloud Sync Settings">
+          <i class="fa-regular fa-user text-lg"></i>
         </button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- ==================== PAGE 1: HOME ==================== -->
-    <main id="page-home" class="px-4 pt-4 space-y-4">
-      
-      <!-- 1. ADD EXPENSE / INCOME CARD -->
-      <section class="bg-white rounded-2xl p-4 shadow-xs border border-emerald-100">
+  <main class="max-w-md mx-auto px-4 pt-4 space-y-4">
+
+    <!-- ==================== HOME TAB ==================== -->
+    <section id="tab-home" class="tab-content space-y-4">
+
+      <!-- Add Transaction Card (Exact First-Draft Style, No Presets, No Slider) -->
+      <div class="card border border-emerald-200 bg-emerald-50/40">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="font-bold text-gray-800 text-sm">Add Transaction</h2>
-          <!-- Expense / Income Toggle -->
-          <div class="bg-gray-100 p-1 rounded-xl flex text-xs font-semibold">
-            <button type="button" id="toggle-expense" class="px-3 py-1 rounded-lg bg-emerald-600 text-white shadow-xs transition">Expense</button>
-            <button type="button" id="toggle-income" class="px-3 py-1 rounded-lg text-gray-600 hover:text-gray-900 transition">Income</button>
-          </div>
+          <h2 class="font-semibold text-slate-800">Add Transaction</h2>
         </div>
 
-        <form id="tx-form" class="space-y-3">
-          <!-- Amount -->
-          <div>
-            <label class="block text-[11px] font-medium text-gray-500 mb-1">Amount (SGD)</label>
-            <div class="relative">
-              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-semibold text-sm">$</span>
-              <input type="number" id="tx-amount" step="0.01" min="0.01" placeholder="0.00" required
-                class="w-full pl-8 pr-14 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-base font-bold text-gray-900 focus:bg-white focus:outline-none focus:border-emerald-500" />
-              <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">SGD</span>
-            </div>
+        <!-- Expense / Income Toggle -->
+        <div class="grid grid-cols-2 bg-emerald-100/70 p-1 rounded-xl mb-3">
+          <button type="button" id="toggleExpense" class="py-1.5 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition">
+            <i class="fa-solid fa-circle-minus mr-1"></i> Expense
+          </button>
+          <button type="button" id="toggleIncome" class="py-1.5 text-sm font-semibold rounded-lg text-slate-600 transition">
+            <i class="fa-solid fa-circle-plus mr-1"></i> Income
+          </button>
+        </div>
+
+        <form id="transactionForm" class="space-y-3">
+          <!-- Amount Input (Text/Number Only - No Slider) -->
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-lg">$</span>
+            <input type="number" id="txAmount" step="0.01" min="0.01" placeholder="0.00" required
+              class="w-full pl-8 pr-14 py-2.5 bg-white border border-slate-200 rounded-xl text-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">SGD</span>
           </div>
 
-          <!-- Category & Date Row -->
+          <!-- Active / Passive Toggle (Shown only when Income is selected) -->
+          <div id="incomeTypeWrapper" class="hidden flex items-center gap-2">
+            <span class="text-xs font-medium text-slate-600">Type:</span>
+            <label class="flex items-center gap-1.5 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
+              <input type="radio" name="incomeType" value="active" checked class="accent-emerald-600" /> Active
+            </label>
+            <label class="flex items-center gap-1.5 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
+              <input type="radio" name="incomeType" value="passive" class="accent-emerald-600" /> Passive
+            </label>
+          </div>
+
+          <!-- Side-by-Side Category & Date -->
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="text-[11px] font-medium text-gray-500">Category</label>
-                <button type="button" id="btn-open-new-cat" class="text-[11px] font-semibold text-emerald-600 hover:underline">+ New</button>
-              </div>
-              <select id="tx-category" required class="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-800 focus:bg-white focus:outline-none focus:border-emerald-500">
+              <select id="txCategory" required class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="" disabled selected>Category</option>
               </select>
+              <button type="button" id="addCustomCatBtn" class="mt-1 text-[11px] font-medium text-emerald-700 hover:underline">
+                + Add Custom Category
+              </button>
             </div>
-
             <div>
-              <label class="block text-[11px] font-medium text-gray-500 mb-1">Date</label>
-              <input type="date" id="tx-date" required
-                class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs font-medium text-gray-800 focus:bg-white focus:outline-none focus:border-emerald-500" />
+              <input type="date" id="txDate" required class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
-          </div>
-
-          <!-- Income Stream Type Selector (Shown ONLY when Income is toggled) -->
-          <div id="income-type-wrapper" class="hidden bg-emerald-50/70 border border-emerald-200/80 rounded-xl p-2.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-emerald-900">Income Stream Type:</span>
-              <div class="flex bg-white rounded-lg p-0.5 border border-emerald-200 text-xs font-semibold">
-                <button type="button" id="btn-stream-active" class="px-2.5 py-1 rounded-md bg-emerald-600 text-white transition">Active</button>
-                <button type="button" id="btn-stream-passive" class="px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900 transition">Passive</button>
-              </div>
-            </div>
-            <p class="text-[10px] text-emerald-700 mt-1">Auto-selected based on category, or override manually above.</p>
           </div>
 
           <!-- Optional Note -->
-          <div>
-            <input type="text" id="tx-note" placeholder="Optional note (e.g., Chicken rice, Grab, Dividends...)"
-              class="w-full px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-800 focus:bg-white focus:outline-none focus:border-emerald-500" />
-          </div>
+          <input type="text" id="txNote" placeholder="Note (optional, e.g., Dinner, Grab, Freelance)"
+            class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
 
-          <button type="submit" id="btn-submit-tx" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold text-sm rounded-xl shadow-xs transition flex items-center justify-center gap-1.5">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i>
-            <span id="submit-tx-label">Add Expense</span>
+          <button type="submit" id="txSubmitBtn" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm transition">
+            + Add Expense
           </button>
         </form>
-      </section>
+      </div>
 
-      <!-- 2. MONTHLY INCOME STATEMENT -->
-      <section class="bg-white rounded-2xl p-4 shadow-xs border border-emerald-100">
+      <!-- Monthly Income Statement -->
+      <div class="card">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="font-bold text-gray-800 text-sm">Monthly Income Statement</h2>
-          <span id="statement-month-badge" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full"></span>
+          <h2 class="font-semibold text-slate-800">Monthly Income Statement</h2>
+          <span id="statementMonthLabel" class="text-xs text-slate-400"></span>
         </div>
-
-        <div class="space-y-2 text-xs">
-          <div class="flex justify-between items-center py-1">
-            <span class="text-gray-600 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Active Income
-            </span>
-            <span id="stmt-active" class="font-semibold text-gray-900">$0.00</span>
+        <div class="space-y-2 text-sm">
+          <div class="flex justify-between text-slate-600">
+            <span>Active Income</span>
+            <span id="stmtActive">$0.00</span>
           </div>
-
-          <div class="flex justify-between items-center py-1">
-            <span class="text-gray-600 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-teal-400"></span> Passive Income
-            </span>
-            <span id="stmt-passive" class="font-semibold text-gray-900">$0.00</span>
+          <div class="flex justify-between text-slate-600">
+            <span>Passive Income</span>
+            <span id="stmtPassive">$0.00</span>
           </div>
-
-          <div id="stmt-allowance-row" class="flex justify-between items-center py-1">
-            <span class="text-gray-600 flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-amber-400"></span> Allowance (Fixed)
-            </span>
-            <span id="stmt-allowance" class="font-semibold text-gray-900">$466.67</span>
+          <div class="flex justify-between text-slate-600">
+            <span>Allowance (Fixed)</span>
+            <span id="stmtAllowance">$0.00</span>
           </div>
-
-          <div class="border-t border-gray-100 my-1 pt-2 flex justify-between items-center">
-            <span class="font-semibold text-gray-800">Total Income</span>
-            <span id="stmt-total-income" class="font-bold text-emerald-700 text-sm">$0.00</span>
+          <div class="border-t border-slate-100 pt-2 flex justify-between font-semibold text-slate-800">
+            <span>Total Income</span>
+            <span id="stmtTotalIncome" class="text-emerald-600">$0.00</span>
           </div>
-
-          <div class="flex justify-between items-center py-1">
-            <span class="text-gray-600">Total Expenses</span>
-            <span id="stmt-expenses" class="font-semibold text-rose-600">-$0.00</span>
+          <div class="flex justify-between font-semibold text-slate-800">
+            <span>Total Expenses</span>
+            <span id="stmtTotalExpenses" class="text-rose-500">-$0.00</span>
           </div>
-
-          <div class="border-t-2 border-emerald-100 pt-2.5 mt-1 flex justify-between items-center bg-emerald-50/60 px-3 py-2 rounded-xl">
-            <span class="font-bold text-gray-900 text-sm">Net Income</span>
-            <span id="stmt-net-income" class="font-bold text-base text-emerald-700">$0.00</span>
+          <div class="border-t border-slate-100 pt-2 flex items-center justify-between font-bold">
+            <span>Net Income</span>
+            <span id="stmtNetIncome" class="px-2.5 py-0.5 rounded-full text-sm bg-emerald-100 text-emerald-700">$0.00</span>
           </div>
         </div>
-      </section>
+      </div>
 
-      <!-- 3. CATEGORY COMPARISON TABLE CHART (PAST FEW MONTHS) -->
-      <section class="bg-white rounded-2xl p-4 shadow-xs border border-emerald-100">
-        <div class="flex items-center justify-between mb-3">
+      <!-- MoM Financial Trend Line Chart -->
+      <div class="card">
+        <div class="flex items-center justify-between mb-2">
           <div>
-            <h2 class="font-bold text-gray-800 text-sm">Spending by Category (4-Month Trend)</h2>
-            <p class="text-[11px] text-gray-400">Compare monthly spending across categories</p>
+            <h2 class="font-semibold text-slate-800">MoM Financial Trend (SGD)</h2>
+            <p class="text-[11px] text-slate-400">Hover or tap points for MoM % growth</p>
           </div>
         </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr id="trend-table-head" class="border-b border-gray-200 text-gray-500 font-semibold">
-                <!-- Populated dynamically -->
-              </tr>
-            </thead>
-            <tbody id="trend-table-body" class="divide-y divide-gray-100">
-              <!-- Populated dynamically -->
-            </tbody>
-          </table>
+        <div class="h-56 relative">
+          <canvas id="momTrendChart"></canvas>
         </div>
-      </section>
+      </div>
+    </section>
 
-    </main>
+    <!-- ==================== EXPENSES TAB ==================== -->
+    <section id="tab-expenses" class="tab-content hidden space-y-4">
+      <div class="card">
+        <p class="text-xs text-slate-500 font-medium">Total Expenses</p>
+        <h2 id="expPageTotal" class="text-2xl font-bold text-slate-900 mb-3">$0.00 <span class="text-xs font-medium text-slate-400">SGD</span></h2>
+        <div class="h-52 relative">
+          <canvas id="expensePieChart"></canvas>
+        </div>
+      </div>
 
-    <!-- ==================== PAGE 2: EXPENSES ==================== -->
-    <main id="page-expenses" class="hidden px-4 pt-4 space-y-4">
-      
-      <!-- Total Expenses Card -->
-      <section class="bg-white rounded-2xl p-4 shadow-xs border border-emerald-100">
-        <div class="flex items-center justify-between">
+      <!-- Spending Trends by Category (Max 4 items collapsible) -->
+      <div class="card">
+        <div class="flex items-center justify-between mb-2">
           <div>
-            <p class="text-xs font-medium text-gray-500">Total Expenses (<span class="selected-month-text"></span>)</p>
-            <h2 id="exp-page-total" class="text-2xl font-bold text-gray-900 mt-0.5">$0.00 <span class="text-xs font-semibold text-gray-400">SGD</span></h2>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-            <i data-lucide="trending-down" class="w-5 h-5"></i>
+            <h3 class="font-semibold text-slate-800 text-sm">Spending Trends by Category</h3>
+            <p class="text-[11px] text-slate-400">3-Month comparison & variance</p>
           </div>
         </div>
+        <div id="expenseTrendsList" class="space-y-2 text-xs"></div>
+        <button id="toggleMoreExpTrends" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"></button>
+      </div>
 
-        <!-- Category Breakdown Chart -->
-        <div class="mt-4 pt-4 border-t border-gray-100 grid grid-cols-12 gap-3 items-center">
-          <div class="col-span-5 h-32 relative flex items-center justify-center">
-            <canvas id="expense-donut-chart"></canvas>
-          </div>
-          <div id="expense-breakdown-legend" class="col-span-7 space-y-1.5 text-xs">
-            <!-- Populated dynamically -->
-          </div>
+      <!-- Expenses History (Max 4 items collapsible) -->
+      <div class="card">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-semibold text-slate-800 text-sm">Expenses History</h3>
+          <span class="text-[11px] text-slate-400">Most recent</span>
         </div>
-      </section>
+        <div id="expenseHistoryList" class="divide-y divide-slate-100 text-sm"></div>
+        <button id="toggleMoreExpHistory" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"></button>
+      </div>
+    </section>
 
-      <!-- Expense History (Filterable: Selected Month or All Months) -->
-      <section class="bg-white rounded-2xl p-4 shadow-xs border border-emerald-100">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-bold text-gray-800 text-sm">Expenses History</h3>
-          <select id="exp-history-filter" class="text-xs bg-gray-50 border border-gray-200 rounded-lg px-2 py-1 font-medium text-gray-700">
-            <option value="selected">Selected Month</option>
-            <option value="all">All Months History</option>
-          </select>
+    <!-- ==================== INCOME TAB ==================== -->
+    <section id="tab-income" class="tab-content hidden space-y-4">
+      <div class="card">
+        <p class="text-xs text-slate-500 font-medium">Total Income</p>
+        <h2 id="incPageTotal" class="text-2xl font-bold text-emerald-700 mb-3">$0.00 <span class="text-xs font-medium text-slate-400">SGD</span></h2>
+        <div class="h-52 relative">
+          <canvas id="incomePieChart"></canvas>
         </div>
+      </div>
 
-        <input type="text" id="exp-search" placeholder="Search category or note..." class="w-full mb-3 px-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-emerald-500" />
-
-        <div id="exp-history-list" class="space-y-2">
-          <!-- Populated dynamically -->
-        </div>
-      </section>
-    </main>
-
-    <!-- ==================== PAGE 3: INCOME ==================== -->
-    <main id="page-income" class="hidden px-4 pt-4 space-y-4">
-      
-      <!-- Total Income & Breakdown Card -->
-      <section class="bg-white rounded-2xl p-4 shadow-xs border border-emerald-100">
-        <div class="flex items-center justify-between">
+      <!-- Income Growth by Category (Max 4 items collapsible) -->
+      <div class="card">
+        <div class="flex items-center justify-between mb-2">
           <div>
-            <p class="text-xs font-medium text-gray-500">Total Income (<span class="selected-month-text"></span>)</p>
-            <h2 id="inc-page-total" class="text-2xl font-bold text-emerald-700 mt-0.5">$0.00 <span class="text-xs font-semibold text-gray-400">SGD</span></h2>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-            <i data-lucide="trending-up" class="w-5 h-5"></i>
+            <h3 class="font-semibold text-slate-800 text-sm">Income Growth by Category</h3>
+            <p class="text-[11px] text-slate-400">3-Month comparison & growth</p>
           </div>
         </div>
+        <div id="incomeTrendsList" class="space-y-2 text-xs"></div>
+        <button id="toggleMoreIncTrends" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"></button>
+      </div>
 
-        <!-- Breakdown: Active vs Passive vs Allowance -->
-        <div class="mt-4 pt-4 border-t border-gray-100 space-y-3">
-          <h3 class="text-xs font-bold text-gray-700 uppercase tracking-wider">Income Breakdown</h3>
-          
-          <!-- Active -->
-          <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-semibold text-gray-700">Active Income</span>
-              <span id="inc-bd-active" class="font-bold text-gray-900">$0.00 (0%)</span>
-            </div>
-            <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
-              <div id="inc-bar-active" class="bg-emerald-600 h-full rounded-full transition-all" style="width: 0%"></div>
-            </div>
-          </div>
+      <!-- Income History (Max 4 items collapsible) -->
+      <div class="card">
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="font-semibold text-slate-800 text-sm">Income History</h3>
+          <span class="text-[11px] text-slate-400">Most recent</span>
+        </div>
+        <div id="incomeHistoryList" class="divide-y divide-slate-100 text-sm"></div>
+        <button id="toggleMoreIncHistory" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"></button>
+      </div>
+    </section>
 
-          <!-- Passive -->
-          <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-semibold text-gray-700">Passive Income</span>
-              <span id="inc-bd-passive" class="font-bold text-gray-900">$0.00 (0%)</span>
-            </div>
-            <div class="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
-              <div id="inc-bar-passive" class="bg-teal-400 h-full rounded-full transition-all" style="width: 0%"></div>
-            </div>
-          </div>
+    <!-- ==================== GOALS TAB ==================== -->
+    <section id="tab-goals" class="tab-content hidden space-y-4">
 
-          <!-- Fixed Allowance (Editable for future months) -->
-          <div class="bg-amber-50/70 border border-amber-200/80 rounded-xl p-3 flex items-center justify-between">
-            <div>
-              <div class="flex items-center gap-1.5">
-                <span class="text-xs font-bold text-amber-900">Allowance (Recurring Future Months)</span>
-              </div>
-              <p class="text-[11px] text-amber-700 mt-0.5">Starts at <strong id="allowance-display-amt">$466.67</strong>/mo from current & future months.</p>
-            </div>
-            <button id="btn-edit-allowance" class="px-2.5 py-1.5 bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 rounded-lg text-xs font-semibold flex items-center gap-1 shadow-2xs">
-              <i data-lucide="pencil" class="w-3 h-3"></i> Edit
+      <!-- Minimalist Financial Freedom Bar -->
+      <div class="card border border-emerald-200">
+        <div class="flex items-center justify-between mb-2">
+          <div class="flex items-center gap-1.5">
+            <span class="font-semibold text-slate-800 text-sm">Financial Freedom</span>
+            <button id="ffInfoBtn" class="text-slate-400 hover:text-emerald-600 transition" title="How is this calculated?">
+              <i class="fa-solid fa-circle-info text-xs"></i>
             </button>
           </div>
+          <span id="ffPercentBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0.0%</span>
         </div>
-      </section>
-
-      <!-- Income History -->
-      <section class="bg-white rounded-2xl p-4 shadow-xs border border-emerald-100">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-bold text-gray-800 text-sm">Income History</h3>
-          <select id="inc-history-filter" class="text-xs bg-gray-50 border border-gray-200 rounded-lg px-2 py-1 font-medium text-gray-700">
-            <option value="selected">Selected Month</option>
-            <option value="all">All Months History</option>
-          </select>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="ffProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
         </div>
+      </div>
 
-        <div id="inc-history-list" class="space-y-2">
-          <!-- Populated dynamically -->
-        </div>
-      </section>
-    </main>
+      <!-- All-Time Total Savings Card -->
+      <div class="rounded-2xl p-4 text-white bg-gradient-to-br from-emerald-600 to-teal-500 shadow-md">
+        <p class="text-xs text-emerald-100 font-medium">All-Time Total Savings</p>
+        <p class="text-[11px] text-emerald-100/80 mb-1">Accumulated Net Income across all months</p>
+        <h2 id="allTimeSavingsValue" class="text-3xl font-bold">$0.00 <span class="text-sm font-medium text-emerald-100">SGD</span></h2>
+      </div>
 
-    <!-- ==================== PAGE 4: GOALS ==================== -->
-    <main id="page-goals" class="hidden px-4 pt-4 space-y-4">
-      
-      <!-- Exclusive Total Savings Hero Card -->
-      <section class="bg-gradient-to-br from-emerald-700 to-emerald-600 text-white rounded-2xl p-5 shadow-md shadow-emerald-200/60">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-100">All-Time Total Savings</span>
-          <span class="bg-white/20 text-white text-[10px] font-semibold px-2 py-0.5 rounded-full">Accumulated Net Income</span>
-        </div>
-        <h2 id="goals-total-savings" class="text-3xl font-bold mt-1.5">$0.00 <span class="text-sm font-normal text-emerald-100">SGD</span></h2>
-        <p class="text-xs text-emerald-100 mt-1">Sum of Net Income across all recorded months</p>
-      </section>
+      <!-- Month-to-Month Savings Growth -->
+      <div class="card">
+        <h3 class="font-semibold text-slate-800 text-sm mb-2">Month-to-Month Savings Growth</h3>
+        <table class="w-full text-xs">
+          <thead>
+            <tr class="text-slate-400 border-b border-slate-100 text-left">
+              <th class="pb-2 font-medium">Month</th>
+              <th class="pb-2 font-medium text-right">Monthly Net</th>
+              <th class="pb-2 font-medium text-right">Total Savings</th>
+            </tr>
+          </thead>
+          <tbody id="savingsGrowthBody" class="divide-y divide-slate-50"></tbody>
+        </table>
+      </div>
 
-      <!-- Month-to-Month Savings Growth Table -->
-      <section class="bg-white rounded-2xl p-4 shadow-xs border border-emerald-100">
-        <h3 class="font-bold text-gray-800 text-sm mb-1">Month-to-Month Savings Growth</h3>
-        <p class="text-[11px] text-gray-400 mb-3">How your accumulated net income grows each month</p>
-        
-        <div class="overflow-x-auto max-h-56 overflow-y-auto">
-          <table class="w-full text-xs text-left">
-            <thead class="border-b border-gray-200 text-gray-500 font-semibold sticky top-0 bg-white">
-              <tr>
-                <th class="py-2">Month</th>
-                <th class="py-2 text-right">Monthly Net</th>
-                <th class="py-2 text-right">Total Savings</th>
-              </tr>
-            </thead>
-            <tbody id="savings-growth-tbody" class="divide-y divide-gray-100">
-              <!-- Populated dynamically -->
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <!-- Financial Goals List & Add Goal -->
-      <section class="bg-white rounded-2xl p-4 shadow-xs border border-emerald-100">
+      <!-- My Financial Goals -->
+      <div class="card">
         <div class="flex items-center justify-between mb-3">
           <div>
-            <h3 class="font-bold text-gray-800 text-sm">My Financial Goals</h3>
-            <p class="text-[11px] text-gray-400">Progress = Total Savings ÷ Goal Target</p>
+            <h3 class="font-semibold text-slate-800 text-sm">My Financial Goals</h3>
+            <p class="text-[11px] text-slate-400">Progress = All-Time Total Savings ÷ Goal Target</p>
           </div>
-          <button id="btn-open-goal-modal" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1 shadow-xs">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Goal
+          <button id="addGoalBtn" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition">
+            + Add Goal
           </button>
         </div>
-
-        <div id="goals-list" class="space-y-3">
-          <!-- Populated dynamically -->
-        </div>
-      </section>
-    </main>
-
-    <!-- ==================== FLOATING AI COACH BUTTON ==================== -->
-    <button id="btn-open-ai" class="ai-fab-pulse fixed bottom-20 right-4 z-30 bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-3 rounded-full shadow-lg shadow-emerald-900/20 flex items-center gap-2 text-xs font-bold border border-emerald-500">
-      <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
-      <span>AI Coach</span>
-      <span id="ai-alert-badge" class="hidden w-2.5 h-2.5 bg-amber-400 rounded-full"></span>
-    </button>
-
-    <!-- ==================== BOTTOM NAVIGATION ==================== -->
-    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-gray-200 safe-bottom flex justify-center">
-      <div class="w-full max-w-lg grid grid-cols-4 py-2 px-2">
-        <button data-nav="home" class="nav-btn flex flex-col items-center justify-center py-1 text-emerald-600 font-semibold">
-          <i data-lucide="home" class="w-5 h-5 mb-0.5"></i>
-          <span class="text-[11px]">Home</span>
-        </button>
-        <button data-nav="expenses" class="nav-btn flex flex-col items-center justify-center py-1 text-gray-400 hover:text-gray-700 font-medium">
-          <i data-lucide="receipt" class="w-5 h-5 mb-0.5"></i>
-          <span class="text-[11px]">Expenses</span>
-        </button>
-        <button data-nav="income" class="nav-btn flex flex-col items-center justify-center py-1 text-gray-400 hover:text-gray-700 font-medium">
-          <i data-lucide="wallet" class="w-5 h-5 mb-0.5"></i>
-          <span class="text-[11px]">Income</span>
-        </button>
-        <button data-nav="goals" class="nav-btn flex flex-col items-center justify-center py-1 text-gray-400 hover:text-gray-700 font-medium">
-          <i data-lucide="target" class="w-5 h-5 mb-0.5"></i>
-          <span class="text-[11px]">Goals</span>
-        </button>
+        <div id="goalsList" class="space-y-4"></div>
       </div>
-    </nav>
-  </div>
+    </section>
 
-  <!-- ==================== MODALS & DRAWERS ==================== -->
+  </main>
 
-  <!-- 1. Add Category Modal -->
-  <div id="modal-category" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl">
-      <h3 class="font-bold text-gray-900 text-base mb-1">Add New <span id="new-cat-type-label">Expense</span> Category</h3>
-      <p class="text-xs text-gray-500 mb-4">Create a custom category for your transactions.</p>
-      
-      <form id="new-cat-form" class="space-y-3">
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Category Name</label>
-          <input type="text" id="new-cat-name" placeholder="e.g., Bubble Tea, Freelance, Dividends" required class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-emerald-500" />
-        </div>
+  <!-- Floating AI Coach Button -->
+  <button id="openAiCoachBtn" class="fixed bottom-20 right-4 z-30 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-full shadow-lg text-sm font-semibold transition">
+    <i class="fa-solid fa-sparkles"></i> AI Coach
+  </button>
 
-        <div id="new-cat-stream-wrapper" class="hidden">
-          <label class="block text-xs font-medium text-gray-700 mb-1">Default Income Type</label>
-          <select id="new-cat-stream" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm">
-            <option value="active">Active Income</option>
-            <option value="passive">Passive Income</option>
-          </select>
-        </div>
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5">
+    <div class="max-w-md mx-auto grid grid-cols-4 gap-1">
+      <button data-tab="home" class="nav-btn active flex flex-col items-center py-1 text-emerald-600">
+        <i class="fa-solid fa-house text-lg"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Home</span>
+      </button>
+      <button data-tab="expenses" class="nav-btn flex flex-col items-center py-1 text-slate-400">
+        <i class="fa-solid fa-credit-card text-lg"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Expenses</span>
+      </button>
+      <button data-tab="income" class="nav-btn flex flex-col items-center py-1 text-slate-400">
+        <i class="fa-solid fa-arrow-trend-up text-lg"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Income</span>
+      </button>
+      <button data-tab="goals" class="nav-btn flex flex-col items-center py-1 text-slate-400">
+        <i class="fa-solid fa-bullseye text-lg"></i>
+        <span class="text-[10px] font-semibold mt-0.5">Goals</span>
+      </button>
+    </div>
+  </nav>
 
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('modal-category')" class="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-emerald-600 text-white rounded-xl hover:bg-emerald-700">Save Category</button>
-        </div>
-      </form>
+  <!-- Financial Freedom Info Modal -->
+  <div id="ffInfoModal" class="hidden modal-backdrop">
+    <div class="modal-box">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="font-bold text-slate-800">Financial Freedom Ratio</h3>
+        <button class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3">Calculated monthly and resets on the 1st of every month:</p>
+      <div class="bg-emerald-50 rounded-xl p-3 text-xs text-emerald-900 font-mono mb-3">
+        Passive Income ÷ Total Expenses × 100%
+      </div>
+      <div id="ffModalDetails" class="space-y-1.5 text-sm text-slate-700"></div>
     </div>
   </div>
 
-  <!-- 2. Edit Transaction Modal -->
-  <div id="modal-edit-tx" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-bold text-gray-900 text-base">Edit Transaction</h3>
-        <button type="button" id="btn-delete-tx" class="text-xs font-semibold text-rose-600 hover:underline flex items-center gap-1">
-          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
-        </button>
+  <!-- Settings Modal (Fixed Monthly Allowance) -->
+  <div id="settingsModal" class="hidden modal-backdrop">
+    <div class="modal-box">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-bold text-slate-800">Settings & Allowance</h3>
+        <button class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
-
-      <form id="edit-tx-form" class="space-y-3">
-        <input type="hidden" id="edit-tx-id" />
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Amount (SGD)</label>
-          <input type="number" id="edit-tx-amount" step="0.01" min="0.01" required class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm font-bold" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Category</label>
-          <select id="edit-tx-category" required class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm"></select>
-        </div>
-        <div id="edit-tx-stream-wrapper" class="hidden">
-          <label class="block text-xs font-medium text-gray-600 mb-1">Income Type</label>
-          <select id="edit-tx-stream" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm">
-            <option value="active">Active Income</option>
-            <option value="passive">Passive Income</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Date</label>
-          <input type="date" id="edit-tx-date" required class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-600 mb-1">Note</label>
-          <input type="text" id="edit-tx-note" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('modal-edit-tx')" class="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-emerald-600 text-white rounded-xl hover:bg-emerald-700">Update</button>
-        </div>
-      </form>
+      <label class="block text-xs font-medium text-slate-600 mb-1">Monthly Fixed Allowance (SGD)</label>
+      <p class="text-[11px] text-slate-400 mb-2">Applied automatically to current and future months.</p>
+      <input type="number" id="allowanceInput" step="0.01" min="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <button id="saveAllowanceBtn" class="w-full py-2 bg-emerald-600 text-white font-semibold rounded-xl text-sm">Save Settings</button>
     </div>
   </div>
 
-  <!-- 3. Edit Fixed Allowance Modal -->
-  <div id="modal-allowance" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl">
-      <h3 class="font-bold text-gray-900 text-base mb-1">Edit Recurring Allowance</h3>
-      <p class="text-xs text-gray-500 mb-4">This amount applies automatically to the current month and every future month (past months remain unaffected).</p>
-      
-      <form id="allowance-form" class="space-y-3">
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Monthly Allowance Amount (SGD)</label>
-          <input type="number" id="input-allowance-amt" step="0.01" min="0" required class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm font-bold" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('modal-allowance')" class="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-emerald-600 text-white rounded-xl hover:bg-emerald-700">Save Allowance</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 4. Add Goal Modal -->
-  <div id="modal-goal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl">
-      <h3 class="font-bold text-gray-900 text-base mb-1">Create Financial Goal</h3>
-      <p class="text-xs text-gray-500 mb-4">Track progress automatically using your All-Time Total Savings.</p>
-      
-      <form id="goal-form" class="space-y-3">
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Goal Name</label>
-          <input type="text" id="goal-name" placeholder="e.g., Japan Trip, Emergency Fund, MacBook" required class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Target Amount (SGD)</label>
-          <input type="number" id="goal-target" step="0.01" min="1" placeholder="5000.00" required class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm font-bold" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-gray-700 mb-1">Target Date (Optional)</label>
-          <input type="date" id="goal-date" class="w-full px-3 py-2 border border-gray-200 rounded-xl text-sm" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('modal-goal')" class="px-4 py-2 text-xs font-semibold text-gray-600 hover:bg-gray-100 rounded-xl">Cancel</button>
-          <button type="submit" class="px-4 py-2 text-xs font-semibold bg-emerald-600 text-white rounded-xl hover:bg-emerald-700">Add Goal</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 5. Account & Settings Modal -->
-  <div id="modal-account" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-gray-900 text-base">Account & AI Settings</h3>
-        <button onclick="closeModal('modal-account')" class="text-gray-400 hover:text-gray-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+  <!-- Add Goal Modal -->
+  <div id="goalModal" class="hidden modal-backdrop">
+    <div class="modal-box">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-bold text-slate-800">Add Financial Goal</h3>
+        <button class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      
-      <div class="p-3 bg-gray-50 rounded-xl text-xs space-y-1">
-        <p class="text-gray-500">Signed in as:</p>
-        <p id="account-email-display" class="font-bold text-gray-800">Local Device Storage</p>
-      </div>
-
-      <div>
-        <label class="block text-xs font-semibold text-gray-700 mb-1">Gemini API Key (For AI Financial Coach)</label>
-        <input type="password" id="gemini-api-key-input" placeholder="AIzaSy..." class="w-full px-3 py-2 border border-gray-200 rounded-xl text-xs" />
-        <p class="text-[10px] text-gray-400 mt-1">Get a free key from Google AI Studio. Stored only in your browser.</p>
-        <button id="btn-save-api-key" class="mt-2 w-full py-2 bg-emerald-600 text-white text-xs font-semibold rounded-xl hover:bg-emerald-700">Save API Key</button>
-      </div>
-
-      <div class="border-t border-gray-100 pt-3">
-        <button id="btn-sign-out" class="w-full py-2 border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold rounded-xl">Sign Out</button>
+      <div class="space-y-2.5">
+        <input type="text" id="goalNameInput" placeholder="Goal Name (e.g., Japan Trip)" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
+        <input type="number" id="goalTargetInput" step="0.01" min="1" placeholder="Target Amount (SGD)" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
+        <input type="date" id="goalDateInput" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
+        <button id="saveGoalBtn" class="w-full py-2 bg-emerald-600 text-white font-semibold rounded-xl text-sm">Save Goal</button>
       </div>
     </div>
   </div>
 
-  <!-- 6. Interactive AI Coach Drawer -->
-  <div id="ai-drawer" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex justify-center items-end sm:items-center">
-    <div class="bg-white w-full max-w-lg h-[82vh] sm:h-[600px] rounded-t-3xl sm:rounded-3xl flex flex-col shadow-2xl overflow-hidden">
-      <!-- Drawer Header -->
-      <div class="bg-emerald-700 text-white px-4 py-3.5 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-white/15 flex items-center justify-center">
-            <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-sm">SaveWise AI Financial Coach</h3>
-            <p class="text-[11px] text-emerald-100">Analyzes history, spots anomalies & guides goals</p>
-          </div>
-        </div>
-        <button id="btn-close-ai" class="p-1.5 hover:bg-white/10 rounded-lg">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
+  <!-- AI Coach Modal -->
+  <div id="aiCoachModal" class="hidden modal-backdrop">
+    <div class="modal-box">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="font-bold text-slate-800 flex items-center gap-1.5">
+          <i class="fa-solid fa-sparkles text-emerald-600"></i> SaveWise AI Coach
+        </h3>
+        <button class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
-
-      <!-- Chat Messages Container -->
-      <div id="ai-chat-messages" class="flex-1 overflow-y-auto p-4 space-y-3 bg-[#f7faf8] text-xs">
-        <!-- Populated dynamically -->
+      <div id="aiCoachResponse" class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 max-h-60 overflow-y-auto whitespace-pre-line mb-3">
+        Tap "Analyze My Finances" to get personalized insights on your spending anomalies and goal pace.
       </div>
-
-      <!-- Quick Prompts -->
-      <div class="px-3 py-2 bg-white border-t border-gray-100 flex gap-1.5 overflow-x-auto">
-        <button type="button" class="ai-quick-btn shrink-0 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-full text-[11px] font-medium">Check spending anomalies</button>
-        <button type="button" class="ai-quick-btn shrink-0 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-full text-[11px] font-medium">How to reach my goals faster?</button>
-        <button type="button" class="ai-quick-btn shrink-0 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-full text-[11px] font-medium">Compare this month vs last</button>
-      </div>
-
-      <!-- Chat Input -->
-      <form id="ai-chat-form" class="p-3 bg-white border-t border-gray-200 flex gap-2">
-        <input type="text" id="ai-chat-input" placeholder="Ask your AI Coach anything..." required class="flex-1 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-emerald-500" />
-        <button type="submit" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-xs flex items-center gap-1">
-          <i data-lucide="send" class="w-3.5 h-3.5"></i>
-        </button>
-      </form>
+      <button id="runAiCoachBtn" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition">
+        Analyze My Finances
+      </button>
     </div>
   </div>
 
-  <!-- ==================== FIREBASE & APP LOGIC ==================== -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { 
-      getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, 
-      signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut 
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { 
-      getFirestore, doc, getDoc, setDoc, collection, addDoc, updateDoc, deleteDoc, onSnapshot, query 
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-
-    // =========================================================================
-    // 1. PASTE YOUR FIREBASE CONFIG HERE FOR PERMANENT CLOUD SYNC & SIGN-IN
-    // =========================================================================
-    const firebaseConfig = {
-      apiKey: "YOUR_FIREBASE_API_KEY",
-      authDomain: "YOUR_PROJECT.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT.appspot.com",
-      messagingSenderId: "YOUR_SENDER_ID",
-      appId: "YOUR_APP_ID"
-    };
-
-    const isFirebaseConfigured = firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_");
-    let auth = null, db = null, currentUser = null, useLocalMode = false;
-
-    if (isFirebaseConfigured) {
-      const app = initializeApp(firebaseConfig);
-      auth = getAuth(app);
-      db = getFirestore(app);
-    } else {
-      document.getElementById('firebase-warning').classList.remove('hidden');
-    }
-
-    // =========================================================================
-    // 2. APPLICATION STATE & DEFAULTS (NO SAMPLE DATA)
-    // =========================================================================
-    const todayStr = new Date().toISOString().split('T')[0];
-    const currentMonthStr = todayStr.slice(0, 7); // YYYY-MM
-
-    const DEFAULT_EXPENSE_CATEGORIES = [
-      "Food & Dining", "Transport", "Shopping", "Groceries", "Entertainment", "Bills & Utilities", "Healthcare", "Others"
-    ];
-    const DEFAULT_INCOME_CATEGORIES = [
-      { name: "Salary", stream: "active" },
-      { name: "Part-Time / Freelance", stream: "active" },
-      { name: "Dividends & Interest", stream: "passive" },
-      { name: "Rental / Royalties", stream: "passive" },
-      { name: "Other Income", stream: "active" }
-    ];
-
-    let state = {
-      selectedMonth: currentMonthStr,
-      txMode: 'expense', // 'expense' | 'income'
-      selectedIncomeStream: 'active', // 'active' | 'passive'
-      transactions: [], // { id, type: 'expense'|'income', amount, category, stream?: 'active'|'passive', date: 'YYYY-MM-DD', note }
-      expenseCategories: [...DEFAULT_EXPENSE_CATEGORIES],
-      incomeCategories: [...DEFAULT_INCOME_CATEGORIES],
-      goals: [], // { id, name, targetAmount, targetDate }
-      allowance: {
-        amount: 466.67,
-        effectiveFromMonth: currentMonthStr // Applies to this month and all future months
-      },
-      geminiApiKey: localStorage.getItem('savewise_gemini_key') || ''
-    };
-
-    let donutChartInstance = null;
-    let aiChatHistory = [];
-    let aiInitialCheckDone = false;
-
-    // =========================================================================
-    // 3. INITIALIZATION & AUTHENTICATION
-    // =========================================================================
-    function init() {
-      lucide.createIcons();
-      document.getElementById('tx-date').value = todayStr;
-      document.getElementById('global-month-picker').value = state.selectedMonth;
-      document.getElementById('gemini-api-key-input').value = state.geminiApiKey;
-
-      if (isFirebaseConfigured) {
-        onAuthStateChanged(auth, async (user) => {
-          if (user) {
-            currentUser = user;
-            useLocalMode = false;
-            showApp(user.email || 'Google Account', 'Cloud Synced');
-            await subscribeCloudData(user.uid);
-          } else if (localStorage.getItem('savewise_local_mode') === 'true') {
-            enableLocalMode();
-          } else {
-            showAuthScreen();
-          }
-        });
-      } else {
-        if (localStorage.getItem('savewise_local_mode') === 'true') {
-          enableLocalMode();
-        } else {
-          showAuthScreen();
-        }
-      }
-    }
-
-    function showAuthScreen() {
-      document.getElementById('auth-screen').classList.remove('hidden');
-      document.getElementById('app-shell').classList.add('hidden');
-    }
-
-    function showApp(accountLabel, statusText) {
-      document.getElementById('auth-screen').classList.add('hidden');
-      document.getElementById('app-shell').classList.remove('hidden');
-      document.getElementById('account-email-display').textContent = accountLabel;
-      document.getElementById('sync-status-label').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span> ${statusText}`;
-      renderAll();
-    }
-
-    function enableLocalMode() {
-      useLocalMode = true;
-      localStorage.setItem('savewise_local_mode', 'true');
-      const saved = localStorage.getItem('savewise_local_data');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        state = { ...state, ...parsed };
-      }
-      showApp('Local Browser Storage', 'Saved Locally');
-    }
-
-    function persistLocal() {
-      if (!useLocalMode) return;
-      const toSave = {
-        transactions: state.transactions,
-        expenseCategories: state.expenseCategories,
-        incomeCategories: state.incomeCategories,
-        goals: state.goals,
-        allowance: state.allowance
-      };
-      localStorage.setItem('savewise_local_data', JSON.stringify(toSave));
-    }
-
-    // Cloud Firestore Sync
-    async function subscribeCloudData(uid) {
-      const settingsRef = doc(db, `users/${uid}/meta/settings`);
-      const snap = await getDoc(settingsRef);
-      if (!snap.exists()) {
-        await setDoc(settingsRef, {
-          expenseCategories: state.expenseCategories,
-          incomeCategories: state.incomeCategories,
-          allowance: state.allowance
-        });
-      }
-
-      onSnapshot(settingsRef, (docSnap) => {
-        if (docSnap.exists()) {
-          const d = docSnap.data();
-          if (d.expenseCategories) state.expenseCategories = d.expenseCategories;
-          if (d.incomeCategories) state.incomeCategories = d.incomeCategories;
-          if (d.allowance) state.allowance = d.allowance;
-          renderAll();
-        }
-      });
-
-      onSnapshot(collection(db, `users/${uid}/transactions`), (querySnap) => {
-        state.transactions = querySnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderAll();
-      });
-
-      onSnapshot(collection(db, `users/${uid}/goals`), (querySnap) => {
-        state.goals = querySnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        renderAll();
-      });
-    }
-
-    // Auth Event Listeners
-    document.getElementById('btn-google-signin').addEventListener('click', async () => {
-      if (!isFirebaseConfigured) return alert("Please add your Firebase config in index.html first, or click 'Continue without Cloud Sign-In'.");
-      try {
-        await signInWithPopup(auth, new GoogleAuthProvider());
-      } catch (err) {
-        showAuthError(err.message);
-      }
-    });
-
-    document.getElementById('email-auth-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!isFirebaseConfigured) return alert("Please add your Firebase config in index.html first, or click 'Continue without Cloud Sign-In'.");
-      const email = document.getElementById('auth-email').value;
-      const pass = document.getElementById('auth-password').value;
-      const mode = e.submitter?.dataset?.mode || 'login';
-      try {
-        if (mode === 'signup') await createUserWithEmailAndPassword(auth, email, pass);
-        else await signInWithEmailAndPassword(auth, email, pass);
-      } catch (err) {
-        showAuthError(err.message);
-      }
-    });
-
-    document.getElementById('btn-local-mode').addEventListener('click', enableLocalMode);
-
-    document.getElementById('btn-sign-out').addEventListener('click', async () => {
-      closeModal('modal-account');
-      localStorage.removeItem('savewise_local_mode');
-      if (auth && currentUser) await signOut(auth);
-      currentUser = null;
-      useLocalMode = false;
-      showAuthScreen();
-    });
-
-    function showAuthError(msg) {
-      const el = document.getElementById('auth-error');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-    }
-
-    // =========================================================================
-    // 4. FINANCIAL CALCULATIONS (ALLOWANCE, MONTHLY STATEMENT, TOTAL SAVINGS)
-    // =========================================================================
-    function formatSGD(num) {
-      const val = Number(num) || 0;
-      return '$' + val.toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    }
-
-    function formatMonthLabel(ym) {
-      const [y, m] = ym.split('-');
-      const d = new Date(Number(y), Number(m) - 1, 1);
-      return d.toLocaleDateString('en-SG', { month: 'short', year: 'numeric' });
-    }
-
-    // Allowance applies to current month & every future month (>= effectiveFromMonth)
-    function getAllowanceForMonth(ym) {
-      if (ym >= state.allowance.effectiveFromMonth) {
-        return Number(state.allowance.amount) || 0;
-      }
-      return 0;
-    }
-
-    function getMonthSummary(ym) {
-      const monthTxs = state.transactions.filter(t => t.date.startsWith(ym));
-      let active = 0, passive = 0, expenses = 0;
-
-      monthTxs.forEach(t => {
-        const amt = Number(t.amount) || 0;
-        if (t.type === 'income') {
-          if (t.stream === 'passive') passive += amt;
-          else active += amt;
-        } else {
-          expenses += amt;
-        }
-      });
-
-      const allowance = getAllowanceForMonth(ym);
-      const totalIncome = active + passive + allowance;
-      const netIncome = totalIncome - expenses;
-
-      return { active, passive, allowance, totalIncome, expenses, netIncome };
-    }
-
-    // Collect all relevant months (any month with transactions + current month) sorted chronologically
-    function getAllActiveMonthsSorted() {
-      const monthSet = new Set([currentMonthStr]);
-      state.transactions.forEach(t => {
-        if (t.date && t.date.length >= 7) monthSet.add(t.date.slice(0, 7));
-      });
-      return Array.from(monthSet).sort();
-    }
-
-    // Accumulated Net Income across all months up to current/recorded months
-    function getSavingsGrowthTimeline() {
-      const months = getAllActiveMonthsSorted();
-      let cumulative = 0;
-      return months.map(ym => {
-        const summary = getMonthSummary(ym);
-        cumulative += summary.netIncome;
-        return {
-          month: ym,
-          monthlyNet: summary.netIncome,
-          cumulativeSavings: cumulative
-        };
-      });
-    }
-
-    function getAllTimeTotalSavings() {
-      const timeline = getSavingsGrowthTimeline();
-      if (timeline.length === 0) return 0;
-      return timeline[timeline.length - 1].cumulativeSavings;
-    }
-
-    // =========================================================================
-    // 5. CRUD OPERATIONS (TRANSACTIONS, CATEGORIES, ALLOWANCE, GOALS)
-    // =========================================================================
-    async function addTransaction(tx) {
-      if (useLocalMode) {
-        state.transactions.push({ id: 'tx_' + Date.now(), ...tx });
-        persistLocal();
-        renderAll();
-      } else if (currentUser) {
-        await addDoc(collection(db, `users/${currentUser.uid}/transactions`), tx);
-      }
-    }
-
-    async function updateTransaction(id, updates) {
-      if (useLocalMode) {
-        const idx = state.transactions.findIndex(t => t.id === id);
-        if (idx !== -1) state.transactions[idx] = { ...state.transactions[idx], ...updates };
-        persistLocal();
-        renderAll();
-      } else if (currentUser) {
-        await updateDoc(doc(db, `users/${currentUser.uid}/transactions/${id}`), updates);
-      }
-    }
-
-    async function deleteTransaction(id) {
-      if (useLocalMode) {
-        state.transactions = state.transactions.filter(t => t.id !== id);
-        persistLocal();
-        renderAll();
-      } else if (currentUser) {
-        await deleteDoc(doc(db, `users/${currentUser.uid}/transactions/${id}`));
-      }
-    }
-
-    async function saveMetaSettings() {
-      if (useLocalMode) {
-        persistLocal();
-        renderAll();
-      } else if (currentUser) {
-        await setDoc(doc(db, `users/${currentUser.uid}/meta/settings`), {
-          expenseCategories: state.expenseCategories,
-          incomeCategories: state.incomeCategories,
-          allowance: state.allowance
-        }, { merge: true });
-      }
-    }
-
-    async function addGoal(goal) {
-      if (useLocalMode) {
-        state.goals.push({ id: 'goal_' + Date.now(), ...goal });
-        persistLocal();
-        renderAll();
-      } else if (currentUser) {
-        await addDoc(collection(db, `users/${currentUser.uid}/goals`), goal);
-      }
-    }
-
-    async function deleteGoal(id) {
-      if (useLocalMode) {
-        state.goals = state.goals.filter(g => g.id !== id);
-        persistLocal();
-        renderAll();
-      } else if (currentUser) {
-        await deleteDoc(doc(db, `users/${currentUser.uid}/goals/${id}`));
-      }
-    }
-
-    // =========================================================================
-    // 6. UI INTERACTIONS & FORM HANDLERS
-    // =========================================================================
-    // Bottom Navigation
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.nav;
-        ['home', 'expenses', 'income', 'goals'].forEach(p => {
-          document.getElementById(`page-${p}`).classList.toggle('hidden', p !== target);
-        });
-        document.querySelectorAll('.nav-btn').forEach(b => {
-          const active = b.dataset.nav === target;
-          b.classList.toggle('text-emerald-600', active);
-          b.classList.toggle('font-semibold', active);
-          b.classList.toggle('text-gray-400', !active);
-          b.classList.toggle('font-medium', !active);
-        });
-        renderAll();
-      });
-    });
-
-    // Global Month Picker
-    document.getElementById('global-month-picker').addEventListener('change', (e) => {
-      if (e.target.value) {
-        state.selectedMonth = e.target.value;
-        renderAll();
-      }
-    });
-
-    // Toggle Expense vs Income
-    document.getElementById('toggle-expense').addEventListener('click', () => setTxMode('expense'));
-    document.getElementById('toggle-income').addEventListener('click', () => setTxMode('income'));
-
-    function setTxMode(mode) {
-      state.txMode = mode;
-      const isExp = mode === 'expense';
-      document.getElementById('toggle-expense').className = isExp
-        ? 'px-3 py-1 rounded-lg bg-emerald-600 text-white shadow-xs transition'
-        : 'px-3 py-1 rounded-lg text-gray-600 hover:text-gray-900 transition';
-      document.getElementById('toggle-income').className = !isExp
-        ? 'px-3 py-1 rounded-lg bg-emerald-600 text-white shadow-xs transition'
-        : 'px-3 py-1 rounded-lg text-gray-600 hover:text-gray-900 transition';
-
-      document.getElementById('income-type-wrapper').classList.toggle('hidden', isExp);
-      document.getElementById('submit-tx-label').textContent = isExp ? 'Add Expense' : 'Add Income';
-      populateCategoryDropdown();
-    }
-
-    // Active vs Passive Stream Buttons
-    document.getElementById('btn-stream-active').addEventListener('click', () => setStreamToggle('active'));
-    document.getElementById('btn-stream-passive').addEventListener('click', () => setStreamToggle('passive'));
-
-    function setStreamToggle(stream) {
-      state.selectedIncomeStream = stream;
-      const isAct = stream === 'active';
-      document.getElementById('btn-stream-active').className = isAct
-        ? 'px-2.5 py-1 rounded-md bg-emerald-600 text-white transition'
-        : 'px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900 transition';
-      document.getElementById('btn-stream-passive').className = !isAct
-        ? 'px-2.5 py-1 rounded-md bg-teal-600 text-white transition'
-        : 'px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900 transition';
-    }
-
-    // Auto-select Active/Passive when Income Category changes, while allowing manual override
-    document.getElementById('tx-category').addEventListener('change', (e) => {
-      if (state.txMode === 'income') {
-        const found = state.incomeCategories.find(c => c.name === e.target.value);
-        if (found) setStreamToggle(found.stream);
-      }
-    });
-
-    function populateCategoryDropdown() {
-      const sel = document.getElementById('tx-category');
-      sel.innerHTML = '';
-      if (state.txMode === 'expense') {
-        state.expenseCategories.forEach(cat => {
-          const opt = document.createElement('option');
-          opt.value = cat;
-          opt.textContent = cat;
-          sel.appendChild(opt);
-        });
-      } else {
-        state.incomeCategories.forEach(cat => {
-          const opt = document.createElement('option');
-          opt.value = cat.name;
-          opt.textContent = `${cat.name} (${cat.stream === 'passive' ? 'Passive' : 'Active'})`;
-          sel.appendChild(opt);
-        });
-        if (state.incomeCategories.length > 0) {
-          setStreamToggle(state.incomeCategories[0].stream);
-        }
-      }
-    }
-
-    // Submit New Transaction
-    document.getElementById('tx-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const amount = parseFloat(document.getElementById('tx-amount').value);
-      const category = document.getElementById('tx-category').value;
-      const date = document.getElementById('tx-date').value;
-      const note = document.getElementById('tx-note').value.trim();
-
-      if (!amount || amount <= 0) return;
-
-      const tx = {
-        type: state.txMode,
-        amount,
-        category,
-        date,
-        note,
-        ...(state.txMode === 'income' ? { stream: state.selectedIncomeStream } : {})
-      };
-
-      await addTransaction(tx);
-
-      // Reset amount & note, keep date as today for convenience
-      document.getElementById('tx-amount').value = '';
-      document.getElementById('tx-note').value = '';
-      document.getElementById('tx-date').value = todayStr;
-    });
-
-    // Add New Category Modal
-    document.getElementById('btn-open-new-cat').addEventListener('click', () => {
-      const isInc = state.txMode === 'income';
-      document.getElementById('new-cat-type-label').textContent = isInc ? 'Income' : 'Expense';
-      document.getElementById('new-cat-stream-wrapper').classList.toggle('hidden', !isInc);
-      document.getElementById('new-cat-name').value = '';
-      openModal('modal-category');
-    });
-
-    document.getElementById('new-cat-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = document.getElementById('new-cat-name').value.trim();
-      if (!name) return;
-
-      if (state.txMode === 'expense') {
-        if (!state.expenseCategories.includes(name)) {
-          state.expenseCategories.push(name);
-        }
-      } else {
-        const stream = document.getElementById('new-cat-stream').value;
-        if (!state.incomeCategories.some(c => c.name.toLowerCase() === name.toLowerCase())) {
-          state.incomeCategories.push({ name, stream });
-        }
-      }
-      await saveMetaSettings();
-      populateCategoryDropdown();
-      document.getElementById('tx-category').value = name;
-      if (state.txMode === 'income') {
-        setStreamToggle(document.getElementById('new-cat-stream').value);
-      }
-      closeModal('modal-category');
-    });
-
-    // Edit Transaction Modal
-    window.openEditTxModal = function(id) {
-      const tx = state.transactions.find(t => t.id === id);
-      if (!tx) return;
-      document.getElementById('edit-tx-id').value = tx.id;
-      document.getElementById('edit-tx-amount').value = tx.amount;
-      document.getElementById('edit-tx-date').value = tx.date;
-      document.getElementById('edit-tx-note').value = tx.note || '';
-
-      const catSel = document.getElementById('edit-tx-category');
-      catSel.innerHTML = '';
-      if (tx.type === 'expense') {
-        state.expenseCategories.forEach(c => {
-          catSel.innerHTML += `<option value="${c}">${c}</option>`;
-        });
-        document.getElementById('edit-tx-stream-wrapper').classList.add('hidden');
-      } else {
-        state.incomeCategories.forEach(c => {
-          catSel.innerHTML += `<option value="${c.name}">${c.name}</option>`;
-        });
-        document.getElementById('edit-tx-stream-wrapper').classList.remove('hidden');
-        document.getElementById('edit-tx-stream').value = tx.stream || 'active';
-      }
-      catSel.value = tx.category;
-      openModal('modal-edit-tx');
-    };
-
-    document.getElementById('edit-tx-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const id = document.getElementById('edit-tx-id').value;
-      const tx = state.transactions.find(t => t.id === id);
-      if (!tx) return;
-
-      const updates = {
-        amount: parseFloat(document.getElementById('edit-tx-amount').value),
-        category: document.getElementById('edit-tx-category').value,
-        date: document.getElementById('edit-tx-date').value,
-        note: document.getElementById('edit-tx-note').value.trim()
-      };
-      if (tx.type === 'income') {
-        updates.stream = document.getElementById('edit-tx-stream').value;
-      }
-      await updateTransaction(id, updates);
-      closeModal('modal-edit-tx');
-    });
-
-    document.getElementById('btn-delete-tx').addEventListener('click', async () => {
-      const id = document.getElementById('edit-tx-id').value;
-      if (confirm('Delete this transaction?')) {
-        await deleteTransaction(id);
-        closeModal('modal-edit-tx');
-      }
-    });
-
-    // Edit Allowance Modal
-    document.getElementById('btn-edit-allowance').addEventListener('click', () => {
-      document.getElementById('input-allowance-amt').value = state.allowance.amount;
-      openModal('modal-allowance');
-    });
-
-    document.getElementById('allowance-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const amt = parseFloat(document.getElementById('input-allowance-amt').value);
-      if (isNaN(amt) || amt < 0) return;
-      state.allowance = {
-        amount: amt,
-        effectiveFromMonth: currentMonthStr
-      };
-      await saveMetaSettings();
-      closeModal('modal-allowance');
-    });
-
-    // Add Goal Modal
-    document.getElementById('btn-open-goal-modal').addEventListener('click', () => {
-      document.getElementById('goal-name').value = '';
-      document.getElementById('goal-target').value = '';
-      document.getElementById('goal-date').value = '';
-      openModal('modal-goal');
-    });
-
-    document.getElementById('goal-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const name = document.getElementById('goal-name').value.trim();
-      const targetAmount = parseFloat(document.getElementById('goal-target').value);
-      const targetDate = document.getElementById('goal-date').value;
-      if (!name || !targetAmount || targetAmount <= 0) return;
-      await addGoal({ name, targetAmount, targetDate });
-      closeModal('modal-goal');
-    });
-
-    window.handleDeleteGoal = async function(id) {
-      if (confirm('Remove this goal?')) await deleteGoal(id);
-    };
-
-    // Account & API Key Settings
-    document.getElementById('btn-account-menu').addEventListener('click', () => openModal('modal-account'));
-    document.getElementById('btn-save-api-key').addEventListener('click', () => {
-      const key = document.getElementById('gemini-api-key-input').value.trim();
-      state.geminiApiKey = key;
-      localStorage.setItem('savewise_gemini_key', key);
-      alert('Gemini API key saved!');
-      closeModal('modal-account');
-    });
-
-    // Filter listeners on Expenses & Income pages
-    document.getElementById('exp-history-filter').addEventListener('change', renderExpensesPage);
-    document.getElementById('exp-search').addEventListener('input', renderExpensesPage);
-    document.getElementById('inc-history-filter').addEventListener('change', renderIncomePage);
-
-    window.openModal = (id) => document.getElementById(id).classList.remove('hidden');
-    window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
-
-    // =========================================================================
-    // 7. RENDERING ALL SECTIONS
-    // =========================================================================
-    function renderAll() {
-      populateCategoryDropdown();
-      document.querySelectorAll('.selected-month-text').forEach(el => {
-        el.textContent = formatMonthLabel(state.selectedMonth);
-      });
-      renderHomePage();
-      renderExpensesPage();
-      renderIncomePage();
-      renderGoalsPage();
-      checkAnomaliesBadge();
-      lucide.createIcons();
-    }
-
-    function renderHomePage() {
-      const ym = state.selectedMonth;
-      document.getElementById('statement-month-badge').textContent = formatMonthLabel(ym);
-
-      const summary = getMonthSummary(ym);
-      document.getElementById('stmt-active').textContent = formatSGD(summary.active);
-      document.getElementById('stmt-passive').textContent = formatSGD(summary.passive);
-      document.getElementById('stmt-allowance').textContent = formatSGD(summary.allowance);
-      document.getElementById('stmt-total-income').textContent = formatSGD(summary.totalIncome);
-      document.getElementById('stmt-expenses').textContent = '-' + formatSGD(summary.expenses);
-
-      const netEl = document.getElementById('stmt-net-income');
-      netEl.textContent = (summary.netIncome >= 0 ? '+' : '-') + formatSGD(Math.abs(summary.netIncome));
-      netEl.className = summary.netIncome >= 0
-        ? 'font-bold text-base text-emerald-700'
-        : 'font-bold text-base text-rose-600';
-
-      // Render 4-Month Category Comparison Table Chart
-      const months = [];
-      const [sy, sm] = ym.split('-').map(Number);
-      for (let i = 3; i >= 0; i--) {
-        const d = new Date(sy, sm - 1 - i, 1);
-        const mStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-        months.push(mStr);
-      }
-
-      const thead = document.getElementById('trend-table-head');
-      thead.innerHTML = `<th class="py-2 pr-2">Category</th>` + months.map(m => {
-        const [yy, mm] = m.split('-');
-        const label = new Date(Number(yy), Number(mm) - 1, 1).toLocaleDateString('en-SG', { month: 'short' });
-        return `<th class="py-2 px-1.5 text-right ${m === ym ? 'text-emerald-700' : ''}">${label}</th>`;
-      }).join('');
-
-      // Find max spending cell for visual bar scaling
-      let maxCell = 1;
-      const matrix = state.expenseCategories.map(cat => {
-        const vals = months.map(m => {
-          const sum = state.transactions
-            .filter(t => t.type === 'expense' && t.category === cat && t.date.startsWith(m))
-            .reduce((acc, t) => acc + Number(t.amount), 0);
-          if (sum > maxCell) maxCell = sum;
-          return sum;
-        });
-        return { cat, vals };
-      });
-
-      const tbody = document.getElementById('trend-table-body');
-      tbody.innerHTML = matrix.map(row => {
-        const cells = row.vals.map((val, idx) => {
-          const pct = Math.round((val / maxCell) * 100);
-          const isCurrent = months[idx] === ym;
-          return `
-            <td class="py-2.5 px-1.5 text-right">
-              <div class="font-semibold ${isCurrent ? 'text-gray-900' : 'text-gray-500'}">${val > 0 ? '$' + val.toFixed(0) : '-'}</div>
-              <div class="w-full bg-gray-100 h-1.5 rounded-full mt-1 overflow-hidden flex justify-end">
-                <div class="${isCurrent ? 'bg-emerald-600' : 'bg-emerald-300'} h-full rounded-full" style="width: ${pct}%"></div>
-              </div>
-            </td>
-          `;
-        }).join('');
-        return `<tr><td class="py-2.5 pr-2 font-medium text-gray-800 whitespace-nowrap">${row.cat}</td>${cells}</tr>`;
-      }).join('');
-    }
-
-    function renderExpensesPage() {
-      const ym = state.selectedMonth;
-      const monthExpenses = state.transactions.filter(t => t.type === 'expense' && t.date.startsWith(ym));
-      const total = monthExpenses.reduce((s, t) => s + Number(t.amount), 0);
-      document.getElementById('exp-page-total').innerHTML = `${formatSGD(total)} <span class="text-xs font-semibold text-gray-400">SGD</span>`;
-
-      // Group by category for donut chart
-      const catTotals = {};
-      monthExpenses.forEach(t => {
-        catTotals[t.category] = (catTotals[t.category] || 0) + Number(t.amount);
-      });
-      const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
-      const palette = ['#059669', '#10b981', '#34d399', '#f59e0b', '#3b82f6', '#8b5cf6', '#ec4899', '#94a3b8'];
-
-      // Legend
-      const legendEl = document.getElementById('expense-breakdown-legend');
-      if (sortedCats.length === 0) {
-        legendEl.innerHTML = `<p class="text-gray-400 text-xs">No expenses recorded in ${formatMonthLabel(ym)}.</p>`;
-      } else {
-        legendEl.innerHTML = sortedCats.slice(0, 5).map(([cat, amt], i) => {
-          const pct = total > 0 ? Math.round((amt / total) * 100) : 0;
-          return `
-            <div class="flex items-center justify-between">
-              <span class="flex items-center gap-1.5 text-gray-700 truncate">
-                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${palette[i % palette.length]}"></span>
-                <span class="truncate">${cat}</span>
-              </span>
-              <span class="font-semibold text-gray-900 ml-2">${pct}% (${formatSGD(amt)})</span>
-            </div>
-          `;
-        }).join('');
-      }
-
-      // Donut Chart
-      const ctx = document.getElementById('expense-donut-chart').getContext('2d');
-      if (donutChartInstance) donutChartInstance.destroy();
-      donutChartInstance = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels: sortedCats.length ? sortedCats.map(c => c[0]) : ['Empty'],
-          datasets: [{
-            data: sortedCats.length ? sortedCats.map(c => c[1]) : [1],
-            backgroundColor: sortedCats.length ? palette : ['#e5e7eb'],
-            borderWidth: 0
-          }]
-        },
-        options: {
-          cutout: '68%',
-          plugins: { legend: { display: false }, tooltip: { enabled: sortedCats.length > 0 } },
-          maintainAspectRatio: false
-        }
-      });
-
-      // History list
-      const filterMode = document.getElementById('exp-history-filter').value;
-      const searchQ = document.getElementById('exp-search').value.toLowerCase();
-      let list = state.transactions.filter(t => t.type === 'expense');
-      if (filterMode === 'selected') list = list.filter(t => t.date.startsWith(ym));
-      if (searchQ) {
-        list = list.filter(t => t.category.toLowerCase().includes(searchQ) || (t.note && t.note.toLowerCase().includes(searchQ)));
-      }
-      list.sort((a, b) => b.date.localeCompare(a.date));
-
-      const listEl = document.getElementById('exp-history-list');
-      if (list.length === 0) {
-        listEl.innerHTML = `<p class="text-center text-gray-400 text-xs py-6">No expense transactions found.</p>`;
-      } else {
-        listEl.innerHTML = list.map(t => `
-          <div class="flex items-center justify-between p-3 rounded-xl bg-gray-50 hover:bg-emerald-50/50 border border-gray-100 transition">
-            <div class="min-w-0 pr-2">
-              <div class="flex items-center gap-2">
-                <span class="font-bold text-gray-800 text-xs">${t.category}</span>
-                <span class="text-[10px] text-gray-400">${t.date}</span>
-              </div>
-              ${t.note ? `<p class="text-[11px] text-gray-500 truncate mt-0.5">${t.note}</p>` : ''}
-            </div>
-            <div class="flex items-center gap-2.5 shrink-0">
-              <span class="font-bold text-rose-600 text-xs">-${formatSGD(t.amount)}</span>
-              <button onclick="openEditTxModal('${t.id}')" class="p-1.5 bg-white border border-gray-200 rounded-lg text-gray-500 hover:text-emerald-700" title="Edit">
-                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-          </div>
-        `).join('');
-      }
-    }
-
-    function renderIncomePage() {
-      const ym = state.selectedMonth;
-      const summary = getMonthSummary(ym);
-      document.getElementById('inc-page-total').innerHTML = `${formatSGD(summary.totalIncome)} <span class="text-xs font-semibold text-gray-400">SGD</span>`;
-      document.getElementById('allowance-display-amt').textContent = formatSGD(state.allowance.amount);
-
-      const tot = summary.totalIncome || 1;
-      const actPct = summary.totalIncome > 0 ? Math.round((summary.active / tot) * 100) : 0;
-      const pasPct = summary.totalIncome > 0 ? Math.round((summary.passive / tot) * 100) : 0;
-
-      document.getElementById('inc-bd-active').textContent = `${formatSGD(summary.active)} (${actPct}%)`;
-      document.getElementById('inc-bar-active').style.width = `${actPct}%`;
-
-      document.getElementById('inc-bd-passive').textContent = `${formatSGD(summary.passive)} (${pasPct}%)`;
-      document.getElementById('inc-bar-passive').style.width = `${pasPct}%`;
-
-      // Income History
-      const filterMode = document.getElementById('inc-history-filter').value;
-      let list = state.transactions.filter(t => t.type === 'income');
-      if (filterMode === 'selected') list = list.filter(t => t.date.startsWith(ym));
-      list.sort((a, b) => b.date.localeCompare(a.date));
-
-      const listEl = document.getElementById('inc-history-list');
-      if (list.length === 0) {
-        listEl.innerHTML = `<p class="text-center text-gray-400 text-xs py-6">No logged income transactions for this view (Recurring allowance is shown above).</p>`;
-      } else {
-        listEl.innerHTML = list.map(t => {
-          const isPassive = t.stream === 'passive';
-          return `
-            <div class="flex items-center justify-between p-3 rounded-xl bg-gray-50 hover:bg-emerald-50/50 border border-gray-100 transition">
-              <div class="min-w-0 pr-2">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="font-bold text-gray-800 text-xs">${t.category}</span>
-                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-md ${isPassive ? 'bg-teal-100 text-teal-800' : 'bg-emerald-100 text-emerald-800'}">
-                    ${isPassive ? 'Passive' : 'Active'}
-                  </span>
-                  <span class="text-[10px] text-gray-400">${t.date}</span>
-                </div>
-                ${t.note ? `<p class="text-[11px] text-gray-500 truncate mt-0.5">${t.note}</p>` : ''}
-              </div>
-              <div class="flex items-center gap-2.5 shrink-0">
-                <span class="font-bold text-emerald-700 text-xs">+${formatSGD(t.amount)}</span>
-                <button onclick="openEditTxModal('${t.id}')" class="p-1.5 bg-white border border-gray-200 rounded-lg text-gray-500 hover:text-emerald-700" title="Edit">
-                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    function renderGoalsPage() {
-      const timeline = getSavingsGrowthTimeline();
-      const totalSavings = timeline.length ? timeline[timeline.length - 1].cumulativeSavings : 0;
-
-      document.getElementById('goals-total-savings').innerHTML = `${formatSGD(totalSavings)} <span class="text-sm font-normal text-emerald-100">SGD</span>`;
-
-      // Month-to-Month Savings Growth Table
-      const tbody = document.getElementById('savings-growth-tbody');
-      tbody.innerHTML = timeline.map(row => `
-        <tr>
-          <td class="py-2 font-medium text-gray-800">${formatMonthLabel(row.month)}</td>
-          <td class="py-2 text-right font-semibold ${row.monthlyNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}">
-            ${row.monthlyNet >= 0 ? '+' : '-'}${formatSGD(Math.abs(row.monthlyNet))}
-          </td>
-          <td class="py-2 text-right font-bold text-gray-900">${formatSGD(row.cumulativeSavings)}</td>
-        </tr>
-      `).join('');
-
-      // Goals List (Progress = Total Savings / Goal Target independently)
-      const goalsEl = document.getElementById('goals-list');
-      if (state.goals.length === 0) {
-        goalsEl.innerHTML = `<p class="text-center text-gray-400 text-xs py-6">No goals added yet. Tap <strong>+ Add Goal</strong> to set your first target!</p>`;
-      } else {
-        goalsEl.innerHTML = state.goals.map(g => {
-          const target = Number(g.targetAmount) || 1;
-          const rawPct = (totalSavings / target) * 100;
-          const clampedPct = Math.max(0, Math.min(100, rawPct));
-          const displayPct = Math.max(0, rawPct).toFixed(1);
-
-          return `
-            <div class="p-3.5 rounded-xl bg-gray-50 border border-gray-200/80 space-y-2">
-              <div class="flex items-start justify-between">
-                <div>
-                  <h4 class="font-bold text-gray-900 text-sm">${g.name}</h4>
-                  <p class="text-xs text-gray-600 mt-0.5">
-                    <span class="font-semibold text-emerald-700">${formatSGD(totalSavings)}</span> / ${formatSGD(target)} SGD
-                    ${g.targetDate ? `<span class="text-gray-400"> • Target: ${g.targetDate}</span>` : ''}
-                  </p>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">${displayPct}%</span>
-                  <button onclick="handleDeleteGoal('${g.id}')" class="text-gray-400 hover:text-rose-600" title="Delete Goal">
-                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                  </button>
-                </div>
-              </div>
-              <div class="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
-                <div class="bg-emerald-600 h-full rounded-full transition-all duration-500" style="width: ${clampedPct}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    // =========================================================================
-    // 8. INTERACTIVE AI FINANCIAL COACH & PROACTIVE ANOMALY DETECTION
-    // =========================================================================
-    function detectSpendingAnomalies() {
-      const [sy, sm] = currentMonthStr.split('-').map(Number);
-      const prevDate = new Date(sy, sm - 2, 1);
-      const prevMonthStr = `${prevDate.getFullYear()}-${String(prevDate.getMonth() + 1).padStart(2, '0')}`;
-
-      const anomalies = [];
-      state.expenseCategories.forEach(cat => {
-        const currSpent = state.transactions
-          .filter(t => t.type === 'expense' && t.category === cat && t.date.startsWith(currentMonthStr))
-          .reduce((s, t) => s + Number(t.amount), 0);
-        const prevSpent = state.transactions
-          .filter(t => t.type === 'expense' && t.category === cat && t.date.startsWith(prevMonthStr))
-          .reduce((s, t) => s + Number(t.amount), 0);
-
-        if (prevSpent > 0 && currSpent > prevSpent * 1.25 && (currSpent - prevSpent) >= 20) {
-          const pctJump = Math.round(((currSpent - prevSpent) / prevSpent) * 100);
-          anomalies.push({ cat, currSpent, prevSpent, pctJump });
-        }
-      });
-      return anomalies;
-    }
-
-    function checkAnomaliesBadge() {
-      const anomalies = detectSpendingAnomalies();
-      document.getElementById('ai-alert-badge').classList.toggle('hidden', anomalies.length === 0);
-    }
-
-    document.getElementById('btn-open-ai').addEventListener('click', () => {
-      document.getElementById('ai-drawer').classList.remove('hidden');
-      if (!aiInitialCheckDone) {
-        aiInitialCheckDone = true;
-        const anomalies = detectSpendingAnomalies();
-        if (anomalies.length > 0) {
-          const top = anomalies[0];
-          appendAiMessage('ai', `Hi! I analyzed your transactions and noticed something unusual: your **${top.cat}** spending this month is **${formatSGD(top.currSpent)}**, which is **${top.pctJump}% higher** than last month (${formatSGD(top.prevSpent)}).\n\nWas that a one-off expense, or would you like tips on trimming ${top.cat} so you can hit your savings goals faster?`);
-        } else {
-          appendAiMessage('ai', `Hello! I'm your SaveWise AI Coach. I have full visibility into your SGD monthly income statements, active/passive income streams, past spending categories, and goals.\n\nAsk me anything—or tap one of the quick prompts below to analyze your habits!`);
-        }
-      }
-    });
-
-    document.getElementById('btn-close-ai').addEventListener('click', () => {
-      document.getElementById('ai-drawer').classList.add('hidden');
-    });
-
-    document.querySelectorAll('.ai-quick-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        sendUserMessageToAi(btn.textContent);
-      });
-    });
-
-    document.getElementById('ai-chat-form').addEventListener('submit', (e) => {
-      e.preventDefault();
-      const input = document.getElementById('ai-chat-input');
-      const msg = input.value.trim();
-      if (!msg) return;
-      input.value = '';
-      sendUserMessageToAi(msg);
-    });
-
-    function appendAiMessage(sender, text) {
-      const box = document.getElementById('ai-chat-messages');
-      const div = document.createElement('div');
-      div.className = sender === 'user' ? 'flex justify-end' : 'flex justify-start';
-      const formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br/>');
-      div.innerHTML = `
-        <div class="max-w-[85%] px-3.5 py-2.5 rounded-2xl leading-relaxed ${
-          sender === 'user'
-            ? 'bg-emerald-600 text-white rounded-br-xs'
-            : 'bg-white border border-emerald-100 text-gray-800 rounded-bl-xs shadow-2xs'
-        }">${formatted}</div>
-      `;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    async function sendUserMessageToAi(userText) {
-      appendAiMessage('user', userText);
-
-      if (!state.geminiApiKey) {
-        appendAiMessage('ai', `To activate live AI analysis, please tap the **User icon** at the top-right and enter your free **Gemini API Key** from Google AI Studio.`);
-        return;
-      }
-
-      const loadingId = 'ai-loading-' + Date.now();
-      const box = document.getElementById('ai-chat-messages');
-      box.innerHTML += `<div id="${loadingId}" class="text-[11px] text-gray-400 italic">Analyzing your financial history...</div>`;
-      box.scrollTop = box.scrollHeight;
-
-      const financialSnapshot = {
-        currency: "SGD",
-        currentMonth: currentMonthStr,
-        selectedMonthSummary: getMonthSummary(state.selectedMonth),
-        recurringFutureAllowance: state.allowance,
-        allTimeTotalSavings: getAllTimeTotalSavings(),
-        savingsGrowthTimeline: getSavingsGrowthTimeline(),
-        goals: state.goals,
-        recentTransactions: state.transactions.slice(-50)
-      };
-
-      const systemPrompt = `You are SaveWise AI Coach, a friendly, sharp personal finance advisor for a user in Singapore (currency: SGD).
-Analyze their real financial data below. Compare current spending/income against previous months, point out any anomalies or spikes, ask insightful clarifying questions if spending habits look unusual, and give concrete actionable steps to grow passive/active income and reach their financial goals. Keep responses concise, structured, and encouraging.
-
-USER FINANCIAL DATA:
-${JSON.stringify(financialSnapshot)}`;
-
-      aiChatHistory.push({ role: "user", parts: [{ text: userText }] });
-
-      try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${state.geminiApiKey}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents: aiChatHistory
-          })
-        });
-        const data = await res.json();
-        document.getElementById(loadingId)?.remove();
-
-        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Sorry, I couldn't generate a response. Please verify your Gemini API key.";
-        aiChatHistory.push({ role: "model", parts: [{ text: reply }] });
-        appendAiMessage('ai', reply);
-      } catch (err) {
-        document.getElementById(loadingId)?.remove();
-        appendAiMessage('ai', "Error connecting to Gemini API: " + err.message);
-      }
-    }
-
-    // Start app
-    init();
-  </script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
