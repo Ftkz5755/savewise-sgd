@@ -1,60 +1,9 @@
-body {
-  background-color: #f1f5f9;
-}
-
 .card {
   background: #ffffff;
   border-radius: 1rem;
   padding: 1rem;
-  border: 1.5px solid #cbd5e1;
-  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
-}
-
-.card-highlight {
-  background: #ffffff;
-  border-radius: 1rem;
-  padding: 1rem;
-  border: 1.5px solid #6ee7b7;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
-}
-
-.card-highlight-tinted {
-  background: #ecfdf5;
-  border-radius: 1rem;
-  padding: 1rem;
-  border: 1.5px solid #6ee7b7;
-  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
-}
-
-.trend-grid {
-  display: grid;
-  grid-template-columns: 1.35fr 1fr 1fr 1fr 0.9fr;
-  gap: 0.35rem;
-  align-items: center;
-}
-
-.pill-bar {
-  display: inline-block;
-  width: 100%;
-  text-align: center;
-  padding: 0.2rem 0.25rem;
-  border-radius: 0.375rem;
-  font-size: 10px;
-  font-weight: 600;
-  color: #ffffff;
-}
-
-.pill-prev {
-  background-color: #94a3b8;
-}
-
-.pill-curr {
-  background-color: #10b981;
-}
-
-.pill-zero {
-  background-color: transparent;
-  color: #64748b;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  border: 1px solid #f1f5f9;
 }
 
 .modal-backdrop {
@@ -78,8 +27,7 @@ body {
   max-width: 24rem;
   border-radius: 1.25rem;
   padding: 1.25rem;
-  border: 1px solid #cbd5e1;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
 }
 
 .nav-btn.active {

@@ -9,10 +9,10 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="text-slate-800 antialiased pb-24">
+<body class="bg-slate-50 text-slate-800 antialiased pb-24">
 
   <!-- Top Header -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shadow-sm">
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-emerald-100 px-4 py-3">
     <div class="max-w-md mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <i class="fa-solid fa-seedling text-emerald-600 text-xl"></i>
@@ -29,8 +29,8 @@
             <i class="fa-regular fa-bell text-lg"></i>
             <span id="notifBadge" class="hidden absolute top-1 right-1 w-2 h-2 bg-rose-500 rounded-full"></span>
           </button>
-          <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-300 p-3 z-50">
-            <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-200">
+          <div id="notifDropdown" class="hidden absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50">
+            <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-100">
               <span class="text-xs font-semibold text-slate-700">Alerts & Updates</span>
               <button id="clearNotifBtn" class="text-[11px] text-emerald-600 hover:underline">Mark read</button>
             </div>
@@ -53,14 +53,14 @@
     <!-- ==================== HOME TAB ==================== -->
     <section id="tab-home" class="tab-content space-y-4">
 
-      <!-- Add Transaction Card (Highlighted with Emerald Border) -->
-      <div class="card-highlight-tinted">
+      <!-- Add Transaction Card (Exact First-Draft Style, No Presets, No Slider) -->
+      <div class="card border border-emerald-200 bg-emerald-50/40">
         <div class="flex items-center justify-between mb-3">
           <h2 class="font-semibold text-slate-800">Add Transaction</h2>
         </div>
 
         <!-- Expense / Income Toggle -->
-        <div class="grid grid-cols-2 bg-emerald-100/80 border border-emerald-200 p-1 rounded-xl mb-3">
+        <div class="grid grid-cols-2 bg-emerald-100/70 p-1 rounded-xl mb-3">
           <button type="button" id="toggleExpense" class="py-1.5 text-sm font-semibold rounded-lg bg-white text-emerald-700 shadow-sm transition">
             <i class="fa-solid fa-circle-minus mr-1"></i> Expense
           </button>
@@ -70,21 +70,21 @@
         </div>
 
         <form id="transactionForm" class="space-y-3">
-          <!-- Amount Input -->
+          <!-- Amount Input (Text/Number Only - No Slider) -->
           <div class="relative">
             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 font-bold text-lg">$</span>
             <input type="number" id="txAmount" step="0.01" min="0.01" placeholder="0.00" required
-              class="w-full pl-8 pr-14 py-2.5 bg-white border border-slate-300 rounded-xl text-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              class="w-full pl-8 pr-14 py-2.5 bg-white border border-slate-200 rounded-xl text-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">SGD</span>
           </div>
 
           <!-- Active / Passive Toggle (Shown only when Income is selected) -->
           <div id="incomeTypeWrapper" class="hidden flex items-center gap-2">
             <span class="text-xs font-medium text-slate-600">Type:</span>
-            <label class="flex items-center gap-1.5 text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 cursor-pointer">
+            <label class="flex items-center gap-1.5 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
               <input type="radio" name="incomeType" value="active" checked class="accent-emerald-600" /> Active
             </label>
-            <label class="flex items-center gap-1.5 text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 cursor-pointer">
+            <label class="flex items-center gap-1.5 text-xs bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
               <input type="radio" name="incomeType" value="passive" class="accent-emerald-600" /> Passive
             </label>
           </div>
@@ -92,7 +92,7 @@
           <!-- Side-by-Side Category & Date -->
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <select id="txCategory" required class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <select id="txCategory" required class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 <option value="" disabled selected>Category</option>
               </select>
               <button type="button" id="addCustomCatBtn" class="mt-1 text-[11px] font-medium text-emerald-700 hover:underline">
@@ -100,13 +100,13 @@
               </button>
             </div>
             <div>
-              <input type="date" id="txDate" required class="w-full px-2.5 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="date" id="txDate" required class="w-full px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
             </div>
           </div>
 
           <!-- Optional Note -->
           <input type="text" id="txNote" placeholder="Note (optional, e.g., Dinner, Grab, Freelance)"
-            class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
 
           <button type="submit" id="txSubmitBtn" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm transition">
             + Add Expense
@@ -116,7 +116,7 @@
 
       <!-- Monthly Income Statement -->
       <div class="card">
-        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
+        <div class="flex items-center justify-between mb-3">
           <h2 class="font-semibold text-slate-800">Monthly Income Statement</h2>
           <span id="statementMonthLabel" class="text-xs text-slate-400"></span>
         </div>
@@ -133,7 +133,7 @@
             <span>Allowance (Fixed)</span>
             <span id="stmtAllowance">$0.00</span>
           </div>
-          <div class="border-t border-slate-200 pt-2 flex justify-between font-semibold text-slate-800">
+          <div class="border-t border-slate-100 pt-2 flex justify-between font-semibold text-slate-800">
             <span>Total Income</span>
             <span id="stmtTotalIncome" class="text-emerald-600">$0.00</span>
           </div>
@@ -141,7 +141,7 @@
             <span>Total Expenses</span>
             <span id="stmtTotalExpenses" class="text-rose-500">-$0.00</span>
           </div>
-          <div class="border-t border-slate-200 pt-2 flex items-center justify-between font-bold">
+          <div class="border-t border-slate-100 pt-2 flex items-center justify-between font-bold">
             <span>Net Income</span>
             <span id="stmtNetIncome" class="px-2.5 py-0.5 rounded-full text-sm bg-emerald-100 text-emerald-700">$0.00</span>
           </div>
@@ -150,7 +150,7 @@
 
       <!-- MoM Financial Trend Line Chart -->
       <div class="card">
-        <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-200">
+        <div class="flex items-center justify-between mb-2">
           <div>
             <h2 class="font-semibold text-slate-800">MoM Financial Trend (SGD)</h2>
             <p class="text-[11px] text-slate-400">Hover or tap points for MoM % growth</p>
@@ -166,7 +166,7 @@
     <section id="tab-expenses" class="tab-content hidden space-y-4">
       <div class="card">
         <p class="text-xs text-slate-500 font-medium">Total Expenses</p>
-        <h2 id="expPageTotal" class="text-2xl font-bold text-slate-900 mb-3 pb-2 border-b border-slate-200">$0.00 <span class="text-xs font-medium text-slate-400">SGD</span></h2>
+        <h2 id="expPageTotal" class="text-2xl font-bold text-slate-900 mb-3">$0.00 <span class="text-xs font-medium text-slate-400">SGD</span></h2>
         <div class="h-52 relative">
           <canvas id="expensePieChart"></canvas>
         </div>
@@ -174,24 +174,24 @@
 
       <!-- Spending Trends by Category (Max 4 items collapsible) -->
       <div class="card">
-        <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-200">
+        <div class="flex items-center justify-between mb-2">
           <div>
             <h3 class="font-semibold text-slate-800 text-sm">Spending Trends by Category</h3>
             <p class="text-[11px] text-slate-400">3-Month comparison & variance</p>
           </div>
         </div>
         <div id="expenseTrendsList" class="space-y-2 text-xs"></div>
-        <button id="toggleMoreExpTrends" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition"></button>
+        <button id="toggleMoreExpTrends" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"></button>
       </div>
 
       <!-- Expenses History (Max 4 items collapsible) -->
       <div class="card">
-        <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-200">
+        <div class="flex items-center justify-between mb-2">
           <h3 class="font-semibold text-slate-800 text-sm">Expenses History</h3>
           <span class="text-[11px] text-slate-400">Most recent</span>
         </div>
-        <div id="expenseHistoryList" class="divide-y divide-slate-200 text-sm"></div>
-        <button id="toggleMoreExpHistory" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition"></button>
+        <div id="expenseHistoryList" class="divide-y divide-slate-100 text-sm"></div>
+        <button id="toggleMoreExpHistory" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"></button>
       </div>
     </section>
 
@@ -199,7 +199,7 @@
     <section id="tab-income" class="tab-content hidden space-y-4">
       <div class="card">
         <p class="text-xs text-slate-500 font-medium">Total Income</p>
-        <h2 id="incPageTotal" class="text-2xl font-bold text-emerald-700 mb-3 pb-2 border-b border-slate-200">$0.00 <span class="text-xs font-medium text-slate-400">SGD</span></h2>
+        <h2 id="incPageTotal" class="text-2xl font-bold text-emerald-700 mb-3">$0.00 <span class="text-xs font-medium text-slate-400">SGD</span></h2>
         <div class="h-52 relative">
           <canvas id="incomePieChart"></canvas>
         </div>
@@ -207,32 +207,32 @@
 
       <!-- Income Growth by Category (Max 4 items collapsible) -->
       <div class="card">
-        <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-200">
+        <div class="flex items-center justify-between mb-2">
           <div>
             <h3 class="font-semibold text-slate-800 text-sm">Income Growth by Category</h3>
             <p class="text-[11px] text-slate-400">3-Month comparison & growth</p>
           </div>
         </div>
         <div id="incomeTrendsList" class="space-y-2 text-xs"></div>
-        <button id="toggleMoreIncTrends" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition"></button>
+        <button id="toggleMoreIncTrends" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"></button>
       </div>
 
       <!-- Income History (Max 4 items collapsible) -->
       <div class="card">
-        <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-200">
+        <div class="flex items-center justify-between mb-2">
           <h3 class="font-semibold text-slate-800 text-sm">Income History</h3>
           <span class="text-[11px] text-slate-400">Most recent</span>
         </div>
-        <div id="incomeHistoryList" class="divide-y divide-slate-200 text-sm"></div>
-        <button id="toggleMoreIncHistory" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition"></button>
+        <div id="incomeHistoryList" class="divide-y divide-slate-100 text-sm"></div>
+        <button id="toggleMoreIncHistory" class="hidden w-full mt-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition"></button>
       </div>
     </section>
 
     <!-- ==================== GOALS TAB ==================== -->
     <section id="tab-goals" class="tab-content hidden space-y-4">
 
-      <!-- Minimalist Financial Freedom Bar (Highlighted with Emerald Border) -->
-      <div class="card-highlight">
+      <!-- Minimalist Financial Freedom Bar -->
+      <div class="card border border-emerald-200">
         <div class="flex items-center justify-between mb-2">
           <div class="flex items-center gap-1.5">
             <span class="font-semibold text-slate-800 text-sm">Financial Freedom</span>
@@ -240,15 +240,15 @@
               <i class="fa-solid fa-circle-info text-xs"></i>
             </button>
           </div>
-          <span id="ffPercentBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">0.0%</span>
+          <span id="ffPercentBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0.0%</span>
         </div>
-        <div class="w-full h-2.5 bg-slate-100 border border-slate-200 rounded-full overflow-hidden">
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
           <div id="ffProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
         </div>
       </div>
 
       <!-- All-Time Total Savings Card -->
-      <div class="rounded-2xl p-4 text-white bg-gradient-to-br from-emerald-600 to-teal-500 border border-emerald-700/30 shadow-md">
+      <div class="rounded-2xl p-4 text-white bg-gradient-to-br from-emerald-600 to-teal-500 shadow-md">
         <p class="text-xs text-emerald-100 font-medium">All-Time Total Savings</p>
         <p class="text-[11px] text-emerald-100/80 mb-1">Accumulated Net Income across all months</p>
         <h2 id="allTimeSavingsValue" class="text-3xl font-bold">$0.00 <span class="text-sm font-medium text-emerald-100">SGD</span></h2>
@@ -256,22 +256,22 @@
 
       <!-- Month-to-Month Savings Growth -->
       <div class="card">
-        <h3 class="font-semibold text-slate-800 text-sm mb-2 pb-2 border-b border-slate-200">Month-to-Month Savings Growth</h3>
+        <h3 class="font-semibold text-slate-800 text-sm mb-2">Month-to-Month Savings Growth</h3>
         <table class="w-full text-xs">
           <thead>
-            <tr class="text-slate-500 border-b border-slate-200 text-left">
-              <th class="pb-2 font-semibold">Month</th>
-              <th class="pb-2 font-semibold text-right">Monthly Net</th>
-              <th class="pb-2 font-semibold text-right">Total Savings</th>
+            <tr class="text-slate-400 border-b border-slate-100 text-left">
+              <th class="pb-2 font-medium">Month</th>
+              <th class="pb-2 font-medium text-right">Monthly Net</th>
+              <th class="pb-2 font-medium text-right">Total Savings</th>
             </tr>
           </thead>
-          <tbody id="savingsGrowthBody" class="divide-y divide-slate-200"></tbody>
+          <tbody id="savingsGrowthBody" class="divide-y divide-slate-50"></tbody>
         </table>
       </div>
 
       <!-- My Financial Goals -->
       <div class="card">
-        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
+        <div class="flex items-center justify-between mb-3">
           <div>
             <h3 class="font-semibold text-slate-800 text-sm">My Financial Goals</h3>
             <p class="text-[11px] text-slate-400">Progress = All-Time Total Savings ÷ Goal Target</p>
@@ -287,12 +287,12 @@
   </main>
 
   <!-- Floating AI Coach Button -->
-  <button id="openAiCoachBtn" class="fixed bottom-20 right-4 z-30 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-full shadow-lg border border-emerald-700/20 text-sm font-semibold transition">
+  <button id="openAiCoachBtn" class="fixed bottom-20 right-4 z-30 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-full shadow-lg text-sm font-semibold transition">
     <i class="fa-solid fa-sparkles"></i> AI Coach
   </button>
 
   <!-- Bottom Navigation -->
-  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-300 px-2 py-1.5 shadow-[0_-2px_10px_rgba(15,23,42,0.05)]">
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5">
     <div class="max-w-md mx-auto grid grid-cols-4 gap-1">
       <button data-tab="home" class="nav-btn active flex flex-col items-center py-1 text-emerald-600">
         <i class="fa-solid fa-house text-lg"></i>
@@ -316,12 +316,12 @@
   <!-- Financial Freedom Info Modal -->
   <div id="ffInfoModal" class="hidden modal-backdrop">
     <div class="modal-box">
-      <div class="flex justify-between items-center mb-2 pb-2 border-b border-slate-200">
+      <div class="flex justify-between items-center mb-2">
         <h3 class="font-bold text-slate-800">Financial Freedom Ratio</h3>
         <button class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <p class="text-xs text-slate-500 mb-3">Calculated monthly and resets on the 1st of every month:</p>
-      <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 font-mono mb-3">
+      <div class="bg-emerald-50 rounded-xl p-3 text-xs text-emerald-900 font-mono mb-3">
         Passive Income ÷ Total Expenses × 100%
       </div>
       <div id="ffModalDetails" class="space-y-1.5 text-sm text-slate-700"></div>
@@ -331,13 +331,13 @@
   <!-- Settings Modal (Fixed Monthly Allowance) -->
   <div id="settingsModal" class="hidden modal-backdrop">
     <div class="modal-box">
-      <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-200">
+      <div class="flex justify-between items-center mb-3">
         <h3 class="font-bold text-slate-800">Settings & Allowance</h3>
         <button class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <label class="block text-xs font-medium text-slate-600 mb-1">Monthly Fixed Allowance (SGD)</label>
       <p class="text-[11px] text-slate-400 mb-2">Applied automatically to current and future months.</p>
-      <input type="number" id="allowanceInput" step="0.01" min="0" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <input type="number" id="allowanceInput" step="0.01" min="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm mb-3 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
       <button id="saveAllowanceBtn" class="w-full py-2 bg-emerald-600 text-white font-semibold rounded-xl text-sm">Save Settings</button>
     </div>
   </div>
@@ -345,14 +345,14 @@
   <!-- Add Goal Modal -->
   <div id="goalModal" class="hidden modal-backdrop">
     <div class="modal-box">
-      <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-200">
+      <div class="flex justify-between items-center mb-3">
         <h3 class="font-bold text-slate-800">Add Financial Goal</h3>
         <button class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="space-y-2.5">
-        <input type="text" id="goalNameInput" placeholder="Goal Name (e.g., Japan Trip)" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
-        <input type="number" id="goalTargetInput" step="0.01" min="1" placeholder="Target Amount (SGD)" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
-        <input type="date" id="goalDateInput" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+        <input type="text" id="goalNameInput" placeholder="Goal Name (e.g., Japan Trip)" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
+        <input type="number" id="goalTargetInput" step="0.01" min="1" placeholder="Target Amount (SGD)" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
+        <input type="date" id="goalDateInput" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm" />
         <button id="saveGoalBtn" class="w-full py-2 bg-emerald-600 text-white font-semibold rounded-xl text-sm">Save Goal</button>
       </div>
     </div>
@@ -361,13 +361,13 @@
   <!-- AI Coach Modal -->
   <div id="aiCoachModal" class="hidden modal-backdrop">
     <div class="modal-box">
-      <div class="flex justify-between items-center mb-2 pb-2 border-b border-slate-200">
+      <div class="flex justify-between items-center mb-2">
         <h3 class="font-bold text-slate-800 flex items-center gap-1.5">
           <i class="fa-solid fa-sparkles text-emerald-600"></i> SaveWise AI Coach
         </h3>
         <button class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div id="aiCoachResponse" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 max-h-60 overflow-y-auto whitespace-pre-line mb-3">
+      <div id="aiCoachResponse" class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 max-h-60 overflow-y-auto whitespace-pre-line mb-3">
         Tap "Analyze My Finances" to get personalized insights on your spending anomalies and goal pace.
       </div>
       <button id="runAiCoachBtn" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition">
