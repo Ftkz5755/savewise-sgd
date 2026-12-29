@@ -1,9 +1,29 @@
+body {
+  background-color: #f1f5f9;
+}
+
 .card {
   background: #ffffff;
   border-radius: 1rem;
   padding: 1rem;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-  border: 1px solid #f1f5f9;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+}
+
+.card-highlight {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1rem;
+  border: 1.5px solid #6ee7b7;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
+}
+
+.card-highlight-tinted {
+  background: #ecfdf5;
+  border-radius: 1rem;
+  padding: 1rem;
+  border: 1.5px solid #6ee7b7;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
 }
 
 .modal-backdrop {
@@ -27,7 +47,8 @@
   max-width: 24rem;
   border-radius: 1.25rem;
   padding: 1.25rem;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.12);
 }
 
 .nav-btn.active {
