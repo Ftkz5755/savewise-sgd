@@ -1,4 +1,4 @@
-// Replace with your Firebase Console config when ready for cloud sync
+// Replace with your Firebase Console config when ready for worldwide cloud sync & auth
 export const FIREBASE_CONFIG = {
   apiKey: "YOUR_FIREBASE_API_KEY",
   authDomain: "YOUR_PROJECT.firebaseapp.com",
