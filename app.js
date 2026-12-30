@@ -43,7 +43,6 @@ let selectedMonth = new Date().toISOString().slice(0, 7);
 let expanded = { expTrends: false, expHist: false, incTrends: false, incHist: false };
 let charts = { mom: null, expPie: null, incPie: null };
 
-// Custom Calendar Picker state
 let calTargetInput = null;
 let calTargetDisplay = null;
 let calViewYear = new Date().getFullYear();
@@ -149,6 +148,17 @@ function calcAllTimeSavings() {
   return getAllActiveMonths().reduce((sum, ym) => sum + getMonthTotals(ym).net, 0);
 }
 
+// ==================== CENTERED MODAL HELPERS ====================
+function closeAllModals() {
+  document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
+}
+
+function openModal(id) {
+  closeAllModals();
+  const el = document.getElementById(id);
+  if (el) el.classList.remove('hidden');
+}
+
 // ==================== CUSTOM CALENDAR & MONTH PICKER ====================
 function renderMonthPickerGrid() {
   document.getElementById('mpYearLabel').textContent = mpViewYear;
@@ -157,12 +167,12 @@ function renderMonthPickerGrid() {
   grid.innerHTML = names.map((n, idx) => {
     const ym = `${mpViewYear}-${String(idx + 1).padStart(2, '0')}`;
     const active = ym === selectedMonth;
-    return `<button type="button" data-ym="${ym}" class="py-1.5 rounded-lg text-xs font-semibold transition ${active ? 'bg-emerald-600 text-white' : 'hover:bg-emerald-50 text-slate-700'}">${n}</button>`;
+    return `<button type="button" data-ym="${ym}" class="py-2 rounded-lg text-xs font-semibold transition ${active ? 'bg-emerald-600 text-white' : 'bg-slate-50 hover:bg-emerald-50 text-slate-700'}">${n}</button>`;
   }).join('');
   grid.querySelectorAll('[data-ym]').forEach(btn => {
     btn.onclick = () => {
       selectedMonth = btn.dataset.ym;
-      document.getElementById('monthPickerPopup').classList.add('hidden');
+      closeAllModals();
       renderAll();
     };
   });
@@ -344,6 +354,7 @@ function renderDoughnutWithLegend(canvasId, legendId, key, items) {
   }).join('') : `<p class="text-slate-400 italic text-xs">No data recorded yet.</p>`;
 }
 
+// Aligned 3-month pill-bar table: gray boxes for prior, green box for current, thin divider between rows
 function renderCategoryTrends(headerId, containerId, btnId, type, isExpanded, toggleKey) {
   const [m1, m2, m3] = getLastNMonths(selectedMonth, 3);
   document.getElementById(headerId).innerHTML = `
@@ -353,30 +364,34 @@ function renderCategoryTrends(headerId, containerId, btnId, type, isExpanded, to
     <span class="text-center">${formatMonthShort(m3)}</span>
     <span class="text-right">Growth</span>`;
 
-  const cats = type === 'expense' ? state.expenseCategories : state.incomeCategories;
-  const rows = cats.map(cat => {
+  // Combine saved categories AND any category present on transactions
+  const savedCats = type === 'expense' ? state.expenseCategories : state.incomeCategories;
+  const txCats = state.transactions.filter(t => t.type === type).map(t => t.category);
+  const allCats = Array.from(new Set([...savedCats, ...txCats]));
+
+  const rows = allCats.map(cat => {
     const sum = (ym) => state.transactions
       .filter(t => t.type === type && t.category === cat && t.date.startsWith(ym))
       .reduce((s, t) => s + t.amount, 0);
     const v1 = sum(m1), v2 = sum(m2), v3 = sum(m3);
     const pct = v2 > 0 ? ((v3 - v2) / v2) * 100 : (v3 > 0 ? 100 : 0);
     return { cat, v1, v2, v3, pct };
-  }).filter(r => r.v1 || r.v2 || r.v3);
+  }).filter(r => r.v1 > 0 || r.v2 > 0 || r.v3 > 0);
 
   const visible = isExpanded ? rows : rows.slice(0, 4);
   document.getElementById(containerId).innerHTML = visible.length ? visible.map(r => {
     const color = r.pct > 0 ? 'text-emerald-600' : (r.pct < 0 ? 'text-rose-500' : 'text-slate-400');
     const arrow = r.pct > 0 ? ' ↑' : (r.pct < 0 ? ' ↓' : ' —');
-    const pill = (val, isCurr) => val > 0
-      ? `<span class="pill-bar ${isCurr ? 'pill-curr' : 'pill-prev'}">${fmtShort(val)}</span>`
-      : `<span class="pill-bar pill-zero">$0</span>`;
+    const box = (val, isCurr) => val > 0
+      ? `<div class="pill-bar ${isCurr ? 'pill-curr' : 'pill-prev'}">${fmtShort(val)}</div>`
+      : `<div class="pill-bar pill-zero">$0</div>`;
     return `
       <div class="trend-grid trend-row">
         <span class="font-medium text-slate-700 truncate">${r.cat}</span>
-        ${pill(r.v1, false)}
-        ${pill(r.v2, false)}
-        ${pill(r.v3, true)}
-        <span class="font-semibold ${color} text-right text-[10px]">${r.pct > 0 ? '+' : ''}${r.pct.toFixed(1)}%${arrow}</span>
+        ${box(r.v1, false)}
+        ${box(r.v2, false)}
+        ${box(r.v3, true)}
+        <span class="font-semibold ${color} text-right text-[10px] whitespace-nowrap">${r.pct > 0 ? '+' : ''}${r.pct.toFixed(1)}%${arrow}</span>
       </div>`;
   }).join('') : `<p class="text-slate-400 italic py-3 text-center">No ${type} transactions yet.</p>`;
 
@@ -536,7 +551,7 @@ function renderNotifications() {
     alerts.push(`💰 Fixed monthly allowance (${fmt(curr.allowance)}) is applied for ${formatMonthLabel(selectedMonth)}.`);
   }
   badge.classList.toggle('hidden', alerts.length === 0);
-  list.innerHTML = alerts.map(a => `<li class="p-2 bg-slate-50 border border-slate-200 rounded-lg">${a}</li>`).join('');
+  list.innerHTML = alerts.map(a => `<li class="p-2.5 bg-slate-50 border border-slate-200 rounded-lg">${a}</li>`).join('');
 }
 
 function updateAuthUI() {
@@ -573,7 +588,7 @@ function openEditModal(id) {
   document.getElementById('editTxDate').value = tx.date;
   document.getElementById('editTxDateDisplay').textContent = formatDatePretty(tx.date);
   document.getElementById('editTxNote').value = tx.note || '';
-  document.getElementById('editTxModal').classList.remove('hidden');
+  openModal('editTxModal');
 }
 
 // ==================== EVENT LISTENERS ====================
@@ -596,44 +611,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderAll();
   }
 
-  // Click-outside-to-close for header pop-ups
-  document.addEventListener('click', (e) => {
-    const closeIfOutside = (wrapId, popupId) => {
-      const wrap = document.getElementById(wrapId);
-      const popup = document.getElementById(popupId);
-      if (wrap && popup && !wrap.contains(e.target)) popup.classList.add('hidden');
-    };
-    closeIfOutside('notifWrapper', 'notifDropdown');
-    closeIfOutside('profileWrapper', 'profileDropdown');
-    closeIfOutside('monthPickerWrapper', 'monthPickerPopup');
-  });
-
-  // Header Pop-up toggles
+  // Header buttons now open strictly centered modals
   document.getElementById('monthPickerBtn').onclick = () => {
     mpViewYear = Number(selectedMonth.slice(0, 4));
     renderMonthPickerGrid();
-    document.getElementById('monthPickerPopup').classList.toggle('hidden');
-    document.getElementById('notifDropdown').classList.add('hidden');
-    document.getElementById('profileDropdown').classList.add('hidden');
+    openModal('monthPickerModal');
   };
   document.getElementById('mpPrevYear').onclick = () => { mpViewYear--; renderMonthPickerGrid(); };
   document.getElementById('mpNextYear').onclick = () => { mpViewYear++; renderMonthPickerGrid(); };
 
-  document.getElementById('notifBtn').onclick = () => {
-    document.getElementById('notifDropdown').classList.toggle('hidden');
-    document.getElementById('profileDropdown').classList.add('hidden');
-    document.getElementById('monthPickerPopup').classList.add('hidden');
-  };
+  document.getElementById('notifBtn').onclick = () => openModal('notifModal');
   document.getElementById('clearNotifBtn').onclick = () => {
     document.getElementById('notifBadge').classList.add('hidden');
-    document.getElementById('notifDropdown').classList.add('hidden');
+    closeAllModals();
   };
 
-  document.getElementById('profileBtn').onclick = () => {
-    document.getElementById('profileDropdown').classList.toggle('hidden');
-    document.getElementById('notifDropdown').classList.add('hidden');
-    document.getElementById('monthPickerPopup').classList.add('hidden');
-  };
+  document.getElementById('profileBtn').onclick = () => openModal('profileModal');
 
   // Auth Actions
   document.getElementById('loginBtn').onclick = async () => {
@@ -664,7 +657,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (auth) await signOut(auth);
   };
 
-  // Currency & Allowance inside Profile pop-up
+  // Currency & Allowance inside Profile Modal
   document.getElementById('currencySelect').onchange = async (e) => {
     state.currency = e.target.value;
     await saveData();
@@ -732,10 +725,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     populateCategories();
   };
 
-  // Custom Category Centered Modal
+  // Custom Category Modal
   document.getElementById('addCustomCatBtn').onclick = () => {
     document.getElementById('customCatInput').value = '';
-    document.getElementById('customCatModal').classList.remove('hidden');
+    openModal('customCatModal');
   };
   document.getElementById('saveCustomCatBtn').onclick = async () => {
     const name = document.getElementById('customCatInput').value.trim();
@@ -747,7 +740,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     populateCategories();
     document.getElementById('txCategory').value = name;
-    document.getElementById('customCatModal').classList.add('hidden');
+    closeAllModals();
   };
 
   // Submit Transaction
@@ -791,18 +784,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderAll();
   };
 
-  // Centered Modals Close
-  const closeAllModals = () => document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
-  document.querySelectorAll('.close-modal').forEach(b => b.onclick = closeAllModals);
+  // Close buttons & click-outside-backdrop-to-close
+  document.querySelectorAll('.close-modal').forEach(b => b.onclick = (e) => {
+    const modal = e.target.closest('.modal-backdrop');
+    if (modal) modal.classList.add('hidden');
+  });
   document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
-    backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.classList.add('hidden'); };
+    backdrop.onclick = (e) => {
+      if (e.target === backdrop) backdrop.classList.add('hidden');
+    };
   });
 
-  document.getElementById('ffInfoBtn').onclick = () => document.getElementById('ffInfoModal').classList.remove('hidden');
+  document.getElementById('ffInfoBtn').onclick = () => openModal('ffInfoModal');
   document.getElementById('addGoalBtn').onclick = () => {
     document.getElementById('goalDateInput').value = '';
     document.getElementById('goalDateDisplay').textContent = 'Target date';
-    document.getElementById('goalModal').classList.remove('hidden');
+    openModal('goalModal');
   };
   document.getElementById('saveGoalBtn').onclick = async () => {
     const name = document.getElementById('goalNameInput').value.trim();
@@ -817,8 +814,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderGoalsTab();
   };
 
-  // AI Coach Centered Pop-up
-  document.getElementById('openAiCoachBtn').onclick = () => document.getElementById('aiCoachModal').classList.remove('hidden');
+  // AI Coach Centered Modal
+  document.getElementById('openAiCoachBtn').onclick = () => openModal('aiCoachModal');
   document.getElementById('runAiCoachBtn').onclick = async () => {
     const box = document.getElementById('aiCoachResponse');
     const data = getMonthTotals(selectedMonth);
