@@ -696,11 +696,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('calNextMonth').onclick = () => {
     calViewMonth++; if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; } renderCalendarGrid();
   };
+ document.getElementById('calCloseBtn').onclick = closeCustomCalendar;
+  document.getElementById('calendarModal').onclick = (e) => {
+    if (e.target.id === 'calendarModal') closeCustomCalendar();
+  };
   document.getElementById('calTodayBtn').onclick = () => {
     const t = new Date().toISOString().slice(0, 10);
     if (calTargetInput) calTargetInput.value = t;
     if (calTargetDisplay) calTargetDisplay.textContent = formatDatePretty(t);
-    document.getElementById('calendarModal').classList.add('hidden');
+    closeCustomCalendar();
   };
 
   // Bottom Navigation
