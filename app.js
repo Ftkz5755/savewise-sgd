@@ -186,7 +186,16 @@ function openCustomCalendar(inputId, displayId) {
   calViewYear = y;
   calViewMonth = m - 1;
   renderCalendarGrid();
-  document.getElementById('calendarModal').classList.remove('hidden');
+
+  const modal = document.getElementById('calendarModal');
+  modal.classList.remove('hidden');
+  modal.style.display = 'flex';
+}
+
+function closeCustomCalendar() {
+  const modal = document.getElementById('calendarModal');
+  modal.classList.add('hidden');
+  modal.style.display = 'none';
 }
 
 function renderCalendarGrid() {
@@ -201,18 +210,22 @@ function renderCalendarGrid() {
   for (let i = 0; i < firstDay; i++) html += `<span></span>`;
   for (let d = 1; d <= daysInMonth; d++) {
     const iso = `${calViewYear}-${String(calViewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-    const cls = ['cal-day'];
-    if (iso === selectedIso) cls.push('selected');
-    else if (iso === todayIso) cls.push('today');
-    html += `<button type="button" data-iso="${iso}" class="${cls.join(' ')}">${d}</button>`;
+    const isSelected = iso === selectedIso;
+    const isToday = iso === todayIso;
+    const bg = isSelected ? '#059669' : 'transparent';
+    const color = isSelected ? '#ffffff' : '#334155';
+    const border = !isSelected && isToday ? '1.5px solid #10b981' : 'none';
+    const weight = isSelected ? '700' : '500';
+    html += `<button type="button" data-iso="${iso}" style="width: 32px; height: 32px; margin: 0 auto; border-radius: 8px; border: ${border}; background: ${bg}; color: ${color}; font-size: 12px; font-weight: ${weight}; cursor: pointer;">${d}</button>`;
   }
+
   const grid = document.getElementById('calDaysGrid');
   grid.innerHTML = html;
   grid.querySelectorAll('[data-iso]').forEach(btn => {
     btn.onclick = () => {
       if (calTargetInput) calTargetInput.value = btn.dataset.iso;
       if (calTargetDisplay) calTargetDisplay.textContent = formatDatePretty(btn.dataset.iso);
-      document.getElementById('calendarModal').classList.add('hidden');
+      closeCustomCalendar();
     };
   });
 }
