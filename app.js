@@ -1,24 +1,36 @@
 import { FIREBASE_CONFIG, GEMINI_API_KEY } from './firebase-config.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {
+  getAuth,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut
+} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-// ==================== STATE & DEFAULTS ====================
-const DEFAULT_ALLOWANCE = 466.67;
-const STORAGE_KEY = 'savewise_sgd_data_v3';
-
-let db = null;
+// ==================== FIREBASE SETUP ====================
 const isFirebaseConfigured = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.startsWith('YOUR_');
+let auth = null;
+let db = null;
+let currentUser = null;
 
 if (isFirebaseConfigured) {
   try {
     const app = initializeApp(FIREBASE_CONFIG);
+    auth = getAuth(app);
     db = getFirestore(app);
   } catch (err) {
     console.warn('Firebase init failed, using localStorage:', err);
   }
 }
 
+// ==================== STATE & DEFAULTS ====================
+const DEFAULT_ALLOWANCE = 466.67;
+const STORAGE_KEY = 'savewise_data_v4';
+
 let state = {
+  currency: 'SGD',
   monthlyAllowance: DEFAULT_ALLOWANCE,
   expenseCategories: [],
   incomeCategories: [],
@@ -31,15 +43,22 @@ let selectedMonth = new Date().toISOString().slice(0, 7);
 let expanded = { expTrends: false, expHist: false, incTrends: false, incHist: false };
 let charts = { mom: null, expPie: null, incPie: null };
 
-// ==================== STORAGE HELPERS ====================
+// Custom Calendar Picker state
+let calTargetInput = null;
+let calTargetDisplay = null;
+let calViewYear = new Date().getFullYear();
+let calViewMonth = new Date().getMonth();
+let mpViewYear = new Date().getFullYear();
+
+// ==================== STORAGE & SYNC ====================
 async function loadData() {
   const local = localStorage.getItem(STORAGE_KEY);
   if (local) {
     state = { ...state, ...JSON.parse(local) };
   }
-  if (db) {
+  if (db && currentUser) {
     try {
-      const snap = await getDoc(doc(db, 'users', 'default_user'));
+      const snap = await getDoc(doc(db, 'users', currentUser.uid));
       if (snap.exists()) {
         state = { ...state, ...snap.data() };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -53,9 +72,9 @@ async function loadData() {
 
 async function saveData() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  if (db) {
+  if (db && currentUser) {
     try {
-      await setDoc(doc(db, 'users', 'default_user'), state);
+      await setDoc(doc(db, 'users', currentUser.uid), state);
     } catch (e) {
       console.warn('Cloud save skipped:', e);
     }
@@ -81,7 +100,7 @@ function ensureAllowanceForMonth(ym) {
   }
 }
 
-// ==================== CALCULATIONS ====================
+// ==================== FORMATTERS ====================
 const fmt = (n) => `$${Math.abs(n).toLocaleString('en-SG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtShort = (n) => `$${n.toLocaleString('en-SG', { maximumFractionDigits: 0 })}`;
 const formatMonthLabel = (ym) => {
@@ -91,6 +110,11 @@ const formatMonthLabel = (ym) => {
 const formatMonthShort = (ym) => {
   const [y, m] = ym.split('-').map(Number);
   return new Date(y, m - 1).toLocaleString('en-SG', { month: 'short' });
+};
+const formatDatePretty = (iso) => {
+  if (!iso) return 'Select date';
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-SG', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 function getMonthTotals(ym) {
@@ -125,7 +149,70 @@ function calcAllTimeSavings() {
   return getAllActiveMonths().reduce((sum, ym) => sum + getMonthTotals(ym).net, 0);
 }
 
+// ==================== CUSTOM CALENDAR & MONTH PICKER ====================
+function renderMonthPickerGrid() {
+  document.getElementById('mpYearLabel').textContent = mpViewYear;
+  const grid = document.getElementById('mpMonthsGrid');
+  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  grid.innerHTML = names.map((n, idx) => {
+    const ym = `${mpViewYear}-${String(idx + 1).padStart(2, '0')}`;
+    const active = ym === selectedMonth;
+    return `<button type="button" data-ym="${ym}" class="py-1.5 rounded-lg text-xs font-semibold transition ${active ? 'bg-emerald-600 text-white' : 'hover:bg-emerald-50 text-slate-700'}">${n}</button>`;
+  }).join('');
+  grid.querySelectorAll('[data-ym]').forEach(btn => {
+    btn.onclick = () => {
+      selectedMonth = btn.dataset.ym;
+      document.getElementById('monthPickerPopup').classList.add('hidden');
+      renderAll();
+    };
+  });
+}
+
+function openCustomCalendar(inputId, displayId) {
+  calTargetInput = document.getElementById(inputId);
+  calTargetDisplay = document.getElementById(displayId);
+  const currentVal = calTargetInput.value || new Date().toISOString().slice(0, 10);
+  const [y, m] = currentVal.split('-').map(Number);
+  calViewYear = y;
+  calViewMonth = m - 1;
+  renderCalendarGrid();
+  document.getElementById('calendarModal').classList.remove('hidden');
+}
+
+function renderCalendarGrid() {
+  const label = new Date(calViewYear, calViewMonth, 1).toLocaleString('en-SG', { month: 'long', year: 'numeric' });
+  document.getElementById('calMonthYearLabel').textContent = label;
+  const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
+  const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const selectedIso = calTargetInput?.value;
+
+  let html = '';
+  for (let i = 0; i < firstDay; i++) html += `<span></span>`;
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${calViewYear}-${String(calViewMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const cls = ['cal-day'];
+    if (iso === selectedIso) cls.push('selected');
+    else if (iso === todayIso) cls.push('today');
+    html += `<button type="button" data-iso="${iso}" class="${cls.join(' ')}">${d}</button>`;
+  }
+  const grid = document.getElementById('calDaysGrid');
+  grid.innerHTML = html;
+  grid.querySelectorAll('[data-iso]').forEach(btn => {
+    btn.onclick = () => {
+      if (calTargetInput) calTargetInput.value = btn.dataset.iso;
+      if (calTargetDisplay) calTargetDisplay.textContent = formatDatePretty(btn.dataset.iso);
+      document.getElementById('calendarModal').classList.add('hidden');
+    };
+  });
+}
+
 // ==================== RENDERING ====================
+function updateCurrencyLabels() {
+  document.querySelectorAll('.currency-code-label').forEach(el => el.textContent = state.currency);
+  document.getElementById('currencySelect').value = state.currency;
+}
+
 function populateCategories() {
   const sel = document.getElementById('txCategory');
   const cats = currentTxType === 'expense' ? state.expenseCategories : state.incomeCategories;
@@ -135,8 +222,10 @@ function populateCategories() {
 
 function renderAll() {
   ensureAllowanceForMonth(selectedMonth);
-  const homeBadge = document.getElementById('homeMonthBadge');
-  if (homeBadge) homeBadge.textContent = formatMonthLabel(selectedMonth);
+  updateCurrencyLabels();
+  document.getElementById('monthPickerLabel').textContent = `${formatMonthShort(selectedMonth)} ${selectedMonth.slice(0, 4)}`;
+  document.getElementById('homeMonthBadge').textContent = formatMonthLabel(selectedMonth);
+  document.getElementById('allowanceInput').value = state.monthlyAllowance;
 
   renderHome();
   renderExpensesTab();
@@ -164,8 +253,7 @@ function renderHome() {
   const expData = months.map(ym => getMonthTotals(ym).totalExpenses);
   const netData = months.map(ym => getMonthTotals(ym).net);
 
-  const sub = document.getElementById('momSubtitle');
-  if (sub) sub.textContent = `5-Month Overview (${labels[0]} - ${labels[labels.length - 1]} ${selectedMonth.slice(0, 4)})`;
+  document.getElementById('momSubtitle').textContent = `5-Month Overview (${labels[0]} - ${labels[labels.length - 1]} ${selectedMonth.slice(0, 4)})`;
 
   if (charts.mom) charts.mom.destroy();
   charts.mom = new Chart(document.getElementById('momTrendChart'), {
@@ -205,8 +293,8 @@ function renderHome() {
               const prev = i > 0 ? ctx.dataset.data[i - 1] : null;
               if (prev !== null && prev !== 0) {
                 const diff = ctx.parsed.y - prev;
-                if (diff > 0) return '#34d399'; // green for growth
-                if (diff < 0) return '#fb7185'; // red for decrease
+                if (diff > 0) return '#34d399';
+                if (diff < 0) return '#fb7185';
               }
               return '#f8fafc';
             }
@@ -237,17 +325,10 @@ function renderDoughnutWithLegend(canvasId, legendId, key, items) {
         borderColor: '#ffffff'
       }]
     },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      cutout: '62%',
-      plugins: { legend: { display: false } }
-    }
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false } } }
   });
 
-  const legendEl = document.getElementById(legendId);
-  if (!legendEl) return;
-  legendEl.innerHTML = hasData ? items.map(i => {
+  document.getElementById(legendId).innerHTML = hasData ? items.map(i => {
     const pct = ((i.value / total) * 100).toFixed(0);
     return `
       <div class="flex items-center justify-between gap-2">
@@ -263,18 +344,14 @@ function renderDoughnutWithLegend(canvasId, legendId, key, items) {
   }).join('') : `<p class="text-slate-400 italic text-xs">No data recorded yet.</p>`;
 }
 
-// Growth = GREEN, Decrease = RED everywhere
 function renderCategoryTrends(headerId, containerId, btnId, type, isExpanded, toggleKey) {
   const [m1, m2, m3] = getLastNMonths(selectedMonth, 3);
-  const headerEl = document.getElementById(headerId);
-  if (headerEl) {
-    headerEl.innerHTML = `
-      <span></span>
-      <span class="text-center">${formatMonthShort(m1)}</span>
-      <span class="text-center">${formatMonthShort(m2)}</span>
-      <span class="text-center">${formatMonthShort(m3)}</span>
-      <span class="text-right">Growth</span>`;
-  }
+  document.getElementById(headerId).innerHTML = `
+    <span>Category</span>
+    <span class="text-center">${formatMonthShort(m1)}</span>
+    <span class="text-center">${formatMonthShort(m2)}</span>
+    <span class="text-center">${formatMonthShort(m3)}</span>
+    <span class="text-right">Growth</span>`;
 
   const cats = type === 'expense' ? state.expenseCategories : state.incomeCategories;
   const rows = cats.map(cat => {
@@ -287,22 +364,21 @@ function renderCategoryTrends(headerId, containerId, btnId, type, isExpanded, to
   }).filter(r => r.v1 || r.v2 || r.v3);
 
   const visible = isExpanded ? rows : rows.slice(0, 4);
-  const container = document.getElementById(containerId);
-  container.innerHTML = visible.length ? visible.map(r => {
+  document.getElementById(containerId).innerHTML = visible.length ? visible.map(r => {
     const color = r.pct > 0 ? 'text-emerald-600' : (r.pct < 0 ? 'text-rose-500' : 'text-slate-400');
     const arrow = r.pct > 0 ? ' ↑' : (r.pct < 0 ? ' ↓' : ' —');
     const pill = (val, isCurr) => val > 0
       ? `<span class="pill-bar ${isCurr ? 'pill-curr' : 'pill-prev'}">${fmtShort(val)}</span>`
       : `<span class="pill-bar pill-zero">$0</span>`;
     return `
-      <div class="trend-grid">
+      <div class="trend-grid trend-row">
         <span class="font-medium text-slate-700 truncate">${r.cat}</span>
         ${pill(r.v1, false)}
         ${pill(r.v2, false)}
         ${pill(r.v3, true)}
         <span class="font-semibold ${color} text-right text-[10px]">${r.pct > 0 ? '+' : ''}${r.pct.toFixed(1)}%${arrow}</span>
       </div>`;
-  }).join('') : `<p class="text-slate-400 italic py-2 text-center">No ${type} transactions yet.</p>`;
+  }).join('') : `<p class="text-slate-400 italic py-3 text-center">No ${type} transactions yet.</p>`;
 
   const btn = document.getElementById(btnId);
   if (rows.length > 4) {
@@ -366,7 +442,7 @@ function renderHistory(containerId, btnId, type, isExpanded, toggleKey) {
 
 function renderExpensesTab() {
   const data = getMonthTotals(selectedMonth);
-  document.getElementById('expPageTotal').innerHTML = `${fmt(data.totalExpenses)} <span class="text-xs font-medium text-slate-400">SGD</span>`;
+  document.getElementById('expPageTotal').innerHTML = `${fmt(data.totalExpenses)} <span class="currency-code-label text-xs font-medium text-slate-400">${state.currency}</span>`;
   const byCat = {};
   data.txs.filter(t => t.type === 'expense').forEach(t => byCat[t.category] = (byCat[t.category] || 0) + t.amount);
   const palette = ['#10b981', '#3b82f6', '#fb923c', '#f43f5e', '#8b5cf6', '#0d9488'];
@@ -378,7 +454,7 @@ function renderExpensesTab() {
 
 function renderIncomeTab() {
   const data = getMonthTotals(selectedMonth);
-  document.getElementById('incPageTotal').innerHTML = `${fmt(data.totalIncome)} <span class="text-xs font-medium text-slate-400">SGD</span>`;
+  document.getElementById('incPageTotal').innerHTML = `${fmt(data.totalIncome)} <span class="currency-code-label text-xs font-medium text-slate-400">${state.currency}</span>`;
   const items = [];
   if (data.active > 0) items.push({ label: 'Active Income', value: data.active, color: '#10b981' });
   if (data.passive > 0) items.push({ label: 'Passive Income', value: data.passive, color: '#3b82f6' });
@@ -393,19 +469,17 @@ function renderGoalsTab() {
   const ffRatio = data.totalExpenses > 0 ? Math.min((data.passive / data.totalExpenses) * 100, 100) : 0;
   document.getElementById('ffPercentBadge').textContent = `${ffRatio.toFixed(1)}%`;
   document.getElementById('ffProgressBar').style.width = `${ffRatio}%`;
-  const cap = document.getElementById('ffCaption');
-  if (cap) cap.textContent = `${ffRatio.toFixed(1)}% of expenses covered by passive income (resets monthly)`;
-
+  document.getElementById('ffCaption').textContent = `${ffRatio.toFixed(1)}% of expenses covered by passive income (resets monthly)`;
   document.getElementById('ffModalDetails').innerHTML = `
     <p>Passive Income (${formatMonthShort(selectedMonth)}): <strong>${fmt(data.passive)}</strong></p>
     <p>Total Expenses (${formatMonthShort(selectedMonth)}): <strong>${fmt(data.totalExpenses)}</strong></p>
     <p>Coverage: <strong class="text-emerald-600">${ffRatio.toFixed(1)}%</strong></p>`;
 
   const allTime = calcAllTimeSavings();
-  document.getElementById('allTimeSavingsValue').innerHTML = `${allTime < 0 ? '-' : ''}${fmt(allTime)} <span class="text-sm font-medium text-emerald-100">SGD</span>`;
+  document.getElementById('allTimeSavingsValue').innerHTML = `${allTime < 0 ? '-' : ''}${fmt(allTime)} <span class="currency-code-label text-sm font-medium text-emerald-100">${state.currency}</span>`;
 
   let running = 0;
-  const growthHtml = getAllActiveMonths().map(ym => {
+  document.getElementById('savingsGrowthBody').innerHTML = getAllActiveMonths().map(ym => {
     const net = getMonthTotals(ym).net;
     running += net;
     const netColor = net >= 0 ? 'text-emerald-600' : 'text-rose-500';
@@ -416,7 +490,6 @@ function renderGoalsTab() {
         <td class="py-2 text-right font-medium text-slate-800">${running < 0 ? '-' : ''}${fmt(running)}</td>
       </tr>`;
   }).join('');
-  document.getElementById('savingsGrowthBody').innerHTML = growthHtml;
 
   const goalsEl = document.getElementById('goalsList');
   goalsEl.innerHTML = state.goals.length ? state.goals.map(g => {
@@ -429,7 +502,7 @@ function renderGoalsTab() {
         </div>
         <div class="flex justify-between text-[11px] mb-1">
           <span class="text-slate-500">${fmt(Math.max(0, allTime))} / ${fmt(g.target)} • <strong class="text-emerald-600">${pct.toFixed(1)}%</strong></span>
-          <span class="text-slate-400">Target: ${g.targetDate || '—'}</span>
+          <span class="text-slate-400">Target: ${g.targetDate ? formatDatePretty(g.targetDate) : '—'}</span>
         </div>
         <div class="w-full h-2 bg-slate-100 border border-slate-200 rounded-full overflow-hidden">
           <div class="h-full bg-emerald-500 rounded-full" style="width: ${pct}%"></div>
@@ -450,24 +523,47 @@ function renderNotifications() {
   const list = document.getElementById('notifList');
   const badge = document.getElementById('notifBadge');
   const alerts = [];
+  if (!currentUser) {
+    alerts.push('🔒 You are using Guest Mode. Log in via the profile icon to save your data to the cloud.');
+  }
   const curr = getMonthTotals(selectedMonth);
   const [prevYm] = getLastNMonths(selectedMonth, 2);
   const prev = getMonthTotals(prevYm);
-
   if (prev.totalExpenses > 0 && curr.totalExpenses > prev.totalExpenses * 1.2) {
     alerts.push(`⚠️ Expenses are up over 20% compared to ${formatMonthShort(prevYm)}.`);
   }
   if (curr.allowance > 0) {
     alerts.push(`💰 Fixed monthly allowance (${fmt(curr.allowance)}) is applied for ${formatMonthLabel(selectedMonth)}.`);
   }
-
   badge.classList.toggle('hidden', alerts.length === 0);
-  list.innerHTML = alerts.length
-    ? alerts.map(a => `<li class="p-2 bg-slate-50 border border-slate-200 rounded-lg">${a}</li>`).join('')
-    : `<li class="text-slate-400 italic py-2 text-center">No new alerts right now.</li>`;
+  list.innerHTML = alerts.map(a => `<li class="p-2 bg-slate-50 border border-slate-200 rounded-lg">${a}</li>`).join('');
 }
 
-// ==================== EDIT MODAL ====================
+function updateAuthUI() {
+  const title = document.getElementById('authStatusTitle');
+  const sub = document.getElementById('authStatusSub');
+  const form = document.getElementById('authFormSection');
+  const logout = document.getElementById('logoutBtn');
+  if (currentUser) {
+    title.textContent = currentUser.email;
+    sub.textContent = 'Synced to cloud account';
+    form.classList.add('hidden');
+    logout.classList.remove('hidden');
+  } else {
+    title.textContent = 'Guest Mode';
+    sub.textContent = 'Data saved on this device';
+    form.classList.remove('hidden');
+    logout.classList.add('hidden');
+  }
+}
+
+function showAuthFeedback(msg, isError = true) {
+  const el = document.getElementById('authFeedback');
+  el.textContent = msg;
+  el.className = `text-[11px] rounded-lg px-2.5 py-1.5 ${isError ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`;
+  el.classList.remove('hidden');
+}
+
 function openEditModal(id) {
   const tx = state.transactions.find(t => t.id === id);
   if (!tx) return;
@@ -475,25 +571,133 @@ function openEditModal(id) {
   document.getElementById('editTxAmount').value = tx.amount;
   document.getElementById('editTxCategory').value = tx.category;
   document.getElementById('editTxDate').value = tx.date;
+  document.getElementById('editTxDateDisplay').textContent = formatDatePretty(tx.date);
   document.getElementById('editTxNote').value = tx.note || '';
   document.getElementById('editTxModal').classList.remove('hidden');
 }
 
 // ==================== EVENT LISTENERS ====================
 document.addEventListener('DOMContentLoaded', async () => {
-  await loadData();
-  const picker = document.getElementById('globalMonthPicker');
-  picker.value = selectedMonth;
-  document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
-  populateCategories();
-  renderAll();
+  const todayIso = new Date().toISOString().slice(0, 10);
+  document.getElementById('txDate').value = todayIso;
+  document.getElementById('txDateDisplay').textContent = formatDatePretty(todayIso);
 
-  picker.onchange = () => {
-    selectedMonth = picker.value;
-    ensureAllowanceForMonth(selectedMonth);
+  if (auth) {
+    onAuthStateChanged(auth, async (user) => {
+      currentUser = user;
+      updateAuthUI();
+      await loadData();
+      populateCategories();
+      renderAll();
+    });
+  } else {
+    await loadData();
+    populateCategories();
     renderAll();
+  }
+
+  // Click-outside-to-close for header pop-ups
+  document.addEventListener('click', (e) => {
+    const closeIfOutside = (wrapId, popupId) => {
+      const wrap = document.getElementById(wrapId);
+      const popup = document.getElementById(popupId);
+      if (wrap && popup && !wrap.contains(e.target)) popup.classList.add('hidden');
+    };
+    closeIfOutside('notifWrapper', 'notifDropdown');
+    closeIfOutside('profileWrapper', 'profileDropdown');
+    closeIfOutside('monthPickerWrapper', 'monthPickerPopup');
+  });
+
+  // Header Pop-up toggles
+  document.getElementById('monthPickerBtn').onclick = () => {
+    mpViewYear = Number(selectedMonth.slice(0, 4));
+    renderMonthPickerGrid();
+    document.getElementById('monthPickerPopup').classList.toggle('hidden');
+    document.getElementById('notifDropdown').classList.add('hidden');
+    document.getElementById('profileDropdown').classList.add('hidden');
+  };
+  document.getElementById('mpPrevYear').onclick = () => { mpViewYear--; renderMonthPickerGrid(); };
+  document.getElementById('mpNextYear').onclick = () => { mpViewYear++; renderMonthPickerGrid(); };
+
+  document.getElementById('notifBtn').onclick = () => {
+    document.getElementById('notifDropdown').classList.toggle('hidden');
+    document.getElementById('profileDropdown').classList.add('hidden');
+    document.getElementById('monthPickerPopup').classList.add('hidden');
+  };
+  document.getElementById('clearNotifBtn').onclick = () => {
+    document.getElementById('notifBadge').classList.add('hidden');
+    document.getElementById('notifDropdown').classList.add('hidden');
   };
 
+  document.getElementById('profileBtn').onclick = () => {
+    document.getElementById('profileDropdown').classList.toggle('hidden');
+    document.getElementById('notifDropdown').classList.add('hidden');
+    document.getElementById('monthPickerPopup').classList.add('hidden');
+  };
+
+  // Auth Actions
+  document.getElementById('loginBtn').onclick = async () => {
+    const email = document.getElementById('authEmail').value.trim();
+    const pass = document.getElementById('authPassword').value;
+    if (!auth) return showAuthFeedback('Firebase keys not configured yet. Add them in firebase-config.js to enable cloud accounts.');
+    if (!email || !pass) return showAuthFeedback('Please enter both email and password.');
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      showAuthFeedback('Signed in successfully!', false);
+    } catch (err) {
+      showAuthFeedback(err.message);
+    }
+  };
+  document.getElementById('signupBtn').onclick = async () => {
+    const email = document.getElementById('authEmail').value.trim();
+    const pass = document.getElementById('authPassword').value;
+    if (!auth) return showAuthFeedback('Firebase keys not configured yet. Add them in firebase-config.js to enable cloud accounts.');
+    if (!email || pass.length < 6) return showAuthFeedback('Enter a valid email and password (6+ characters).');
+    try {
+      await createUserWithEmailAndPassword(auth, email, pass);
+      showAuthFeedback('Account created and synced!', false);
+    } catch (err) {
+      showAuthFeedback(err.message);
+    }
+  };
+  document.getElementById('logoutBtn').onclick = async () => {
+    if (auth) await signOut(auth);
+  };
+
+  // Currency & Allowance inside Profile pop-up
+  document.getElementById('currencySelect').onchange = async (e) => {
+    state.currency = e.target.value;
+    await saveData();
+    renderAll();
+  };
+  document.getElementById('saveAllowanceBtn').onclick = async () => {
+    state.monthlyAllowance = parseFloat(document.getElementById('allowanceInput').value) || 0;
+    await saveData();
+    renderAll();
+    const msg = document.getElementById('settingsSavedMsg');
+    msg.textContent = 'Allowance saved!';
+    msg.classList.remove('hidden');
+    setTimeout(() => msg.classList.add('hidden'), 2000);
+  };
+
+  // Custom Calendar Triggers
+  document.getElementById('txDateBtn').onclick = () => openCustomCalendar('txDate', 'txDateDisplay');
+  document.getElementById('editTxDateBtn').onclick = () => openCustomCalendar('editTxDate', 'editTxDateDisplay');
+  document.getElementById('goalDateBtn').onclick = () => openCustomCalendar('goalDateInput', 'goalDateDisplay');
+  document.getElementById('calPrevMonth').onclick = () => {
+    calViewMonth--; if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; } renderCalendarGrid();
+  };
+  document.getElementById('calNextMonth').onclick = () => {
+    calViewMonth++; if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; } renderCalendarGrid();
+  };
+  document.getElementById('calTodayBtn').onclick = () => {
+    const t = new Date().toISOString().slice(0, 10);
+    if (calTargetInput) calTargetInput.value = t;
+    if (calTargetDisplay) calTargetDisplay.textContent = formatDatePretty(t);
+    document.getElementById('calendarModal').classList.add('hidden');
+  };
+
+  // Bottom Navigation
   document.querySelectorAll('.nav-btn').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('.nav-btn').forEach(b => {
@@ -508,6 +712,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
   });
 
+  // Expense / Income Toggle
   const togExp = document.getElementById('toggleExpense');
   const togInc = document.getElementById('toggleIncome');
   togExp.onclick = () => {
@@ -527,8 +732,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     populateCategories();
   };
 
-  document.getElementById('addCustomCatBtn').onclick = async () => {
-    const name = prompt(`Enter new ${currentTxType} category name:`)?.trim();
+  // Custom Category Centered Modal
+  document.getElementById('addCustomCatBtn').onclick = () => {
+    document.getElementById('customCatInput').value = '';
+    document.getElementById('customCatModal').classList.remove('hidden');
+  };
+  document.getElementById('saveCustomCatBtn').onclick = async () => {
+    const name = document.getElementById('customCatInput').value.trim();
     if (!name) return;
     const arr = currentTxType === 'expense' ? state.expenseCategories : state.incomeCategories;
     if (!arr.includes(name)) {
@@ -537,8 +747,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     populateCategories();
     document.getElementById('txCategory').value = name;
+    document.getElementById('customCatModal').classList.add('hidden');
   };
 
+  // Submit Transaction
   document.getElementById('transactionForm').onsubmit = async (e) => {
     e.preventDefault();
     const amount = parseFloat(document.getElementById('txAmount').value);
@@ -551,12 +763,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     state.transactions.push({ id: crypto.randomUUID(), type: currentTxType, amount, category, date, note, incomeType });
     await saveData();
     e.target.reset();
-    document.getElementById('txDate').value = new Date().toISOString().slice(0, 10);
+    const resetDate = new Date().toISOString().slice(0, 10);
+    document.getElementById('txDate').value = resetDate;
+    document.getElementById('txDateDisplay').textContent = formatDatePretty(resetDate);
     selectedMonth = date.slice(0, 7);
-    picker.value = selectedMonth;
     renderAll();
   };
 
+  // Edit / Delete Transaction
   document.getElementById('saveEditTxBtn').onclick = async () => {
     const id = document.getElementById('editTxId').value;
     const tx = state.transactions.find(t => t.id === id);
@@ -569,7 +783,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     closeAllModals();
     renderAll();
   };
-
   document.getElementById('deleteEditTxBtn').onclick = async () => {
     const id = document.getElementById('editTxId').value;
     state.transactions = state.transactions.filter(t => t.id !== id);
@@ -578,28 +791,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderAll();
   };
 
+  // Centered Modals Close
   const closeAllModals = () => document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
   document.querySelectorAll('.close-modal').forEach(b => b.onclick = closeAllModals);
-
-  document.getElementById('notifBtn').onclick = () => document.getElementById('notifDropdown').classList.toggle('hidden');
-  document.getElementById('clearNotifBtn').onclick = () => {
-    document.getElementById('notifBadge').classList.add('hidden');
-    document.getElementById('notifDropdown').classList.add('hidden');
-  };
+  document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+    backdrop.onclick = (e) => { if (e.target === backdrop) backdrop.classList.add('hidden'); };
+  });
 
   document.getElementById('ffInfoBtn').onclick = () => document.getElementById('ffInfoModal').classList.remove('hidden');
-  document.getElementById('settingsBtn').onclick = () => {
-    document.getElementById('allowanceInput').value = state.monthlyAllowance;
-    document.getElementById('settingsModal').classList.remove('hidden');
+  document.getElementById('addGoalBtn').onclick = () => {
+    document.getElementById('goalDateInput').value = '';
+    document.getElementById('goalDateDisplay').textContent = 'Target date';
+    document.getElementById('goalModal').classList.remove('hidden');
   };
-  document.getElementById('saveAllowanceBtn').onclick = async () => {
-    state.monthlyAllowance = parseFloat(document.getElementById('allowanceInput').value) || 0;
-    await saveData();
-    closeAllModals();
-    renderAll();
-  };
-
-  document.getElementById('addGoalBtn').onclick = () => document.getElementById('goalModal').classList.remove('hidden');
   document.getElementById('saveGoalBtn').onclick = async () => {
     const name = document.getElementById('goalNameInput').value.trim();
     const target = parseFloat(document.getElementById('goalTargetInput').value);
@@ -607,17 +811,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!name || !target) return;
     state.goals.push({ id: crypto.randomUUID(), name, target, targetDate });
     await saveData();
+    document.getElementById('goalNameInput').value = '';
+    document.getElementById('goalTargetInput').value = '';
     closeAllModals();
     renderGoalsTab();
   };
 
+  // AI Coach Centered Pop-up
   document.getElementById('openAiCoachBtn').onclick = () => document.getElementById('aiCoachModal').classList.remove('hidden');
   document.getElementById('runAiCoachBtn').onclick = async () => {
     const box = document.getElementById('aiCoachResponse');
     const data = getMonthTotals(selectedMonth);
     const allTime = calcAllTimeSavings();
     if (!GEMINI_API_KEY || GEMINI_API_KEY.startsWith('YOUR_')) {
-      box.textContent = `Month: ${formatMonthLabel(selectedMonth)}\nTotal Income: ${fmt(data.totalIncome)}\nTotal Expenses: ${fmt(data.totalExpenses)}\nNet: ${data.net >= 0 ? '+' : '-'}${fmt(data.net)}\nAll-Time Savings: ${fmt(allTime)}\n\nTip: Add your Gemini API key in firebase-config.js for live AI anomaly detection and coaching.`;
+      box.textContent = `Month: ${formatMonthLabel(selectedMonth)} (${state.currency})\nTotal Income: ${fmt(data.totalIncome)}\nTotal Expenses: ${fmt(data.totalExpenses)}\nNet: ${data.net >= 0 ? '+' : '-'}${fmt(data.net)}\nAll-Time Savings: ${fmt(allTime)}\n\nTip: Add your Gemini API key in firebase-config.js for live AI anomaly detection and coaching.`;
       return;
     }
     box.textContent = 'Analyzing your finances...';
@@ -626,7 +833,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: `Act as a concise personal finance coach (SGD). Month ${selectedMonth}: Income $${data.totalIncome.toFixed(2)} (Active $${data.active.toFixed(2)}, Passive $${data.passive.toFixed(2)}, Allowance $${data.allowance.toFixed(2)}), Expenses $${data.totalExpenses.toFixed(2)}, Net $${data.net.toFixed(2)}, All-time savings $${allTime.toFixed(2)}. Give 2-3 brief actionable bullets.` }] }]
+          contents: [{ parts: [{ text: `Act as a concise personal finance coach (${state.currency}). Month ${selectedMonth}: Income $${data.totalIncome.toFixed(2)} (Active $${data.active.toFixed(2)}, Passive $${data.passive.toFixed(2)}, Allowance $${data.allowance.toFixed(2)}), Expenses $${data.totalExpenses.toFixed(2)}, Net $${data.net.toFixed(2)}, All-time savings $${allTime.toFixed(2)}. Give 2-3 brief actionable bullets.` }] }]
         })
       });
       const json = await res.json();
