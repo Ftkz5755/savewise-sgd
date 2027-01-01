@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=7" />
+  <link rel="stylesheet" href="styles.css?v=8" />
 </head>
 <body class="text-slate-800 antialiased pb-24">
 
@@ -200,11 +200,11 @@
           </div>
           <div class="border-t border-slate-200 pt-2 flex justify-between font-semibold text-slate-800">
             <span>Total Income</span>
-            <span id="stmtTotalIncome" class="text-slate-900">$0.00</span>
+            <span id="stmtTotalIncome" class="text-slate-900">+$0.00</span>
           </div>
           <div class="flex justify-between font-semibold text-slate-800">
             <span>Expenses</span>
-            <span id="stmtTotalExpenses" class="text-slate-900">$0.00</span>
+            <span id="stmtTotalExpenses" class="text-slate-900">-$0.00</span>
           </div>
           <div class="border-t border-slate-200 pt-2 flex items-center justify-between font-bold">
             <span>Net Income</span>
@@ -440,6 +440,15 @@
       <div class="space-y-2.5">
         <input type="hidden" id="editTxId" />
         <input type="number" id="editTxAmount" step="0.01" min="0.01" placeholder="Amount" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
+        <div id="editIncomeTypeWrapper" class="hidden flex items-center gap-2">
+          <span class="text-xs font-medium text-slate-600">Type:</span>
+          <label class="flex items-center gap-1.5 text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 cursor-pointer">
+            <input type="radio" name="editIncomeType" value="active" class="accent-emerald-600" /> Active
+          </label>
+          <label class="flex items-center gap-1.5 text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 cursor-pointer">
+            <input type="radio" name="editIncomeType" value="passive" class="accent-emerald-600" /> Passive
+          </label>
+        </div>
         <input type="text" id="editTxCategory" placeholder="Category" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm" />
         <button type="button" id="editTxDateBtn" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-sm text-slate-700 flex items-center justify-between">
           <span id="editTxDateDisplay">Select date</span>
@@ -513,6 +522,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=8"></script>
 </body>
 </html>
