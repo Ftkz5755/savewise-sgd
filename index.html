@@ -7,13 +7,13 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body class="text-slate-800 antialiased pb-24">
 
   <!-- Top Brand Header -->
-  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-2.5 shadow-sm">
-    <div class="max-w-md mx-auto flex items-center justify-between gap-2">
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-2.5 shadow-sm">
+    <div class="max-w-md mx-auto flex items-center justify-between gap-2 relative">
       <div class="flex items-center gap-2">
         <i class="fa-solid fa-seedling text-emerald-600 text-xl"></i>
         <h1 class="font-bold text-lg tracking-tight">
@@ -22,22 +22,93 @@
       </div>
 
       <div class="flex items-center gap-1.5">
-        <!-- Custom Month Picker Trigger (Opens centered modal) -->
-        <button type="button" id="monthPickerBtn" class="text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 hover:bg-emerald-100 transition">
-          <i class="fa-regular fa-calendar text-emerald-600"></i>
-          <span id="monthPickerLabel">Dec 2026</span>
-        </button>
+        <!-- 1. Month Picker Icon + Dropdown Popover -->
+        <div class="relative">
+          <button type="button" id="monthPickerBtn" class="text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5 hover:bg-emerald-100 transition">
+            <i class="fa-regular fa-calendar text-emerald-600"></i>
+            <span id="monthPickerLabel">Jan 2027</span>
+          </button>
 
-        <!-- Notification Bell (Opens centered modal) -->
-        <button type="button" id="notifBtn" class="relative p-2 rounded-full hover:bg-slate-100 text-slate-600 transition" aria-label="Notifications">
-          <i class="fa-regular fa-bell text-lg"></i>
-          <span id="notifBadge" class="hidden absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full"></span>
-        </button>
+          <div id="monthPickerPopover" class="hidden header-popover w-60">
+            <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-slate-200">
+              <button type="button" id="mpPrevYear" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+              <span id="mpYearLabel" class="font-bold text-sm text-slate-800">2027</span>
+              <button type="button" id="mpNextYear" class="w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+            </div>
+            <div id="mpMonthsGrid" class="grid grid-cols-3 gap-1.5"></div>
+          </div>
+        </div>
 
-        <!-- Profile / Auth / Settings (Opens centered modal) -->
-        <button type="button" id="profileBtn" class="p-2 rounded-full hover:bg-slate-100 text-slate-600 transition" aria-label="Account & Settings">
-          <i class="fa-regular fa-user text-lg"></i>
-        </button>
+        <!-- 2. Notification Bell Icon + Dropdown Popover -->
+        <div class="relative">
+          <button type="button" id="notifBtn" class="relative p-2 rounded-full hover:bg-slate-100 text-slate-600 transition" aria-label="Notifications">
+            <i class="fa-regular fa-bell text-lg"></i>
+            <span id="notifBadge" class="hidden absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full"></span>
+          </button>
+
+          <div id="notifPopover" class="hidden header-popover w-72 max-w-[calc(100vw-2rem)]">
+            <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-200">
+              <h3 class="font-bold text-xs text-slate-800">Alerts & Reminders</h3>
+              <button type="button" id="clearNotifBtn" class="text-[11px] font-semibold text-emerald-600 hover:underline">Mark read</button>
+            </div>
+            <ul id="notifList" class="space-y-2 max-h-56 overflow-y-auto text-xs text-slate-600"></ul>
+          </div>
+        </div>
+
+        <!-- 3. Profile Icon + Dropdown Popover -->
+        <div class="relative">
+          <button type="button" id="profileBtn" class="p-2 rounded-full hover:bg-slate-100 text-slate-600 transition" aria-label="Account & Settings">
+            <i class="fa-regular fa-user text-lg"></i>
+          </button>
+
+          <div id="profilePopover" class="hidden header-popover w-72 max-w-[calc(100vw-2rem)] space-y-3">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-slate-800 truncate" id="authStatusTitle">Guest Mode</p>
+                <p class="text-[11px] text-slate-400" id="authStatusSub">Data saved on this device</p>
+              </div>
+              <button type="button" id="closeProfilePopover" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-sm"></i></button>
+            </div>
+
+            <button type="button" id="logoutBtn" class="hidden w-full py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-semibold transition">
+              Log Out
+            </button>
+
+            <div id="authFormSection" class="space-y-2">
+              <input type="email" id="authEmail" placeholder="Email address" class="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <input type="password" id="authPassword" placeholder="Password (min 6 chars)" class="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="loginBtn" class="py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition">Log In</button>
+                <button type="button" id="signupBtn" class="py-1.5 bg-white hover:bg-slate-50 text-emerald-700 border border-emerald-300 rounded-xl text-xs font-semibold transition">Sign Up</button>
+              </div>
+              <p id="authFeedback" class="hidden text-[11px] rounded-lg px-2.5 py-1.5"></p>
+            </div>
+
+            <div class="pt-2 border-t border-slate-200 space-y-2.5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Display Currency</label>
+                <select id="currencySelect" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                  <option value="SGD">SGD — Singapore Dollar</option>
+                  <option value="USD">USD — US Dollar</option>
+                  <option value="MYR">MYR — Malaysian Ringgit</option>
+                  <option value="EUR">EUR — Euro</option>
+                  <option value="GBP">GBP — British Pound</option>
+                  <option value="JPY">JPY — Japanese Yen</option>
+                  <option value="AUD">AUD — Australian Dollar</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Fixed Monthly Allowance</label>
+                <div class="flex gap-2">
+                  <input type="number" id="allowanceInput" step="0.01" min="0" class="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <button type="button" id="saveAllowanceBtn" class="px-3 py-1.5 bg-emerald-600 text-white rounded-xl text-xs font-semibold">Save</button>
+                </div>
+              </div>
+              <p id="settingsSavedMsg" class="hidden text-[11px] text-emerald-600 font-medium"></p>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -240,7 +311,7 @@
 
       <div class="rounded-2xl p-4 text-white bg-gradient-to-br from-emerald-600 to-teal-500 border border-emerald-700/30 shadow-md">
         <p class="text-xs text-emerald-100 font-medium">All-Time Total Savings</p>
-        <p class="text-[11px] text-emerald-100/80 mb-1">Accumulated Net Income across all months</p>
+        <p class="text-[11px] text-emerald-100/80 mb-1">Accumulated Net Income from your first transaction</p>
         <h2 id="allTimeSavingsValue" class="text-3xl font-bold">$0.00 <span class="currency-code-label text-sm font-medium text-emerald-100">SGD</span></h2>
         <p class="text-[11px] text-emerald-100/80 mt-0.5">Sum of month-to-month net savings</p>
       </div>
@@ -275,8 +346,32 @@
 
   </main>
 
-  <!-- Floating AI Coach Button -->
-  <button type="button" id="openAiCoachBtn" class="fixed bottom-20 right-4 z-30 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-full shadow-lg border border-emerald-700/20 text-xs font-semibold transition">
+  <!-- Floating AI Coach Chat Widget (Appears right above the Ask AI Coach button, no blur) -->
+  <div id="aiCoachWidget" class="hidden ai-chat-widget">
+    <div class="bg-emerald-600 text-white px-3.5 py-2.5 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-sparkles text-sm"></i>
+        <div>
+          <p class="font-bold text-xs leading-tight">SaveWise AI Coach</p>
+          <p class="text-[10px] text-emerald-100 leading-tight">Personal finance assistant</p>
+        </div>
+      </div>
+      <button type="button" id="closeAiCoachBtn" class="text-emerald-100 hover:text-white p-1">
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+    </div>
+    <div class="p-3 bg-slate-50">
+      <div id="aiCoachResponse" class="text-xs text-slate-700 bg-white border border-slate-200 rounded-xl p-3 max-h-56 overflow-y-auto whitespace-pre-line mb-2.5 shadow-sm">
+        Hi! Tap "Analyze My Finances" below and I'll review your spending trends, savings rate, and goal pace.
+      </div>
+      <button type="button" id="runAiCoachBtn" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-xs transition shadow-sm">
+        <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Analyze My Finances
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating AI Coach Trigger Button -->
+  <button type="button" id="openAiCoachBtn" class="fixed bottom-20 right-4 z-40 flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-full shadow-lg border border-emerald-700/20 text-xs font-semibold transition">
     <i class="fa-solid fa-sparkles"></i> Ask AI Coach
   </button>
 
@@ -302,95 +397,14 @@
     </div>
   </nav>
 
-  <!-- ==================== ALL CENTERED POP-UP MODALS ==================== -->
+  <!-- ==================== CENTERED POP-UP MODALS ==================== -->
 
-  <!-- 1. Custom Month Picker Modal -->
-  <div id="monthPickerModal" class="hidden modal-backdrop">
-    <div class="modal-box">
-      <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
-        <h3 class="font-bold text-sm text-slate-800">Select Month</h3>
-        <button type="button" class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <div class="flex items-center justify-between mb-3">
-        <button type="button" id="mpPrevYear" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left text-xs"></i></button>
-        <span id="mpYearLabel" class="font-bold text-sm text-slate-800">2026</span>
-        <button type="button" id="mpNextYear" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right text-xs"></i></button>
-      </div>
-      <div id="mpMonthsGrid" class="grid grid-cols-3 gap-2"></div>
-    </div>
-  </div>
-
-  <!-- 2. Notifications Modal -->
-  <div id="notifModal" class="hidden modal-backdrop">
-    <div class="modal-box">
-      <div class="flex items-center justify-between mb-2.5 pb-2 border-b border-slate-200">
-        <h3 class="font-bold text-sm text-slate-800">Alerts & Reminders</h3>
-        <button type="button" class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <ul id="notifList" class="space-y-2 max-h-60 overflow-y-auto text-xs text-slate-600 mb-3"></ul>
-      <button type="button" id="clearNotifBtn" class="w-full py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-semibold rounded-xl text-xs transition">
-        Mark All as Read
-      </button>
-    </div>
-  </div>
-
-  <!-- 3. Profile / Auth / Currency / Allowance Modal -->
-  <div id="profileModal" class="hidden modal-backdrop">
-    <div class="modal-box space-y-3">
-      <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-        <div>
-          <p class="text-sm font-bold text-slate-800" id="authStatusTitle">Guest Mode</p>
-          <p class="text-[11px] text-slate-400" id="authStatusSub">Data saved on this device</p>
-        </div>
-        <button type="button" class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <button type="button" id="logoutBtn" class="hidden w-full py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-xl text-xs font-semibold transition">
-        Log Out
-      </button>
-
-      <div id="authFormSection" class="space-y-2">
-        <input type="email" id="authEmail" placeholder="Email address" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        <input type="password" id="authPassword" placeholder="Password (min 6 chars)" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-        <div class="grid grid-cols-2 gap-2">
-          <button type="button" id="loginBtn" class="py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold transition">Log In</button>
-          <button type="button" id="signupBtn" class="py-2 bg-white hover:bg-slate-50 text-emerald-700 border border-emerald-300 rounded-xl text-xs font-semibold transition">Sign Up</button>
-        </div>
-        <p id="authFeedback" class="hidden text-[11px] rounded-lg px-2.5 py-1.5"></p>
-      </div>
-
-      <div class="pt-2 border-t border-slate-200 space-y-2.5">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Display Currency</label>
-          <select id="currencySelect" class="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
-            <option value="SGD">SGD — Singapore Dollar</option>
-            <option value="USD">USD — US Dollar</option>
-            <option value="MYR">MYR — Malaysian Ringgit</option>
-            <option value="EUR">EUR — Euro</option>
-            <option value="GBP">GBP — British Pound</option>
-            <option value="JPY">JPY — Japanese Yen</option>
-            <option value="AUD">AUD — Australian Dollar</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Fixed Monthly Allowance</label>
-          <div class="flex gap-2">
-            <input type="number" id="allowanceInput" step="0.01" min="0" class="flex-1 px-3 py-2 border border-slate-300 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-            <button type="button" id="saveAllowanceBtn" class="px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold">Save</button>
-          </div>
-        </div>
-        <p id="settingsSavedMsg" class="hidden text-[11px] text-emerald-600 font-medium"></p>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4. Custom Aesthetic Calendar Modal -->
+  <!-- 1. Custom Aesthetic Calendar Modal -->
   <div id="calendarModal" class="hidden modal-backdrop">
     <div class="modal-box">
       <div class="flex items-center justify-between mb-3">
         <button type="button" id="calPrevMonth" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left text-xs"></i></button>
-        <span id="calMonthYearLabel" class="font-bold text-sm text-slate-800">December 2026</span>
+        <span id="calMonthYearLabel" class="font-bold text-sm text-slate-800">January 2027</span>
         <button type="button" id="calNextMonth" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right text-xs"></i></button>
       </div>
       <div class="grid grid-cols-7 text-center text-[10px] font-semibold text-slate-400 mb-1">
@@ -404,7 +418,7 @@
     </div>
   </div>
 
-  <!-- 5. Add Custom Category Modal -->
+  <!-- 2. Add Custom Category Modal -->
   <div id="customCatModal" class="hidden modal-backdrop">
     <div class="modal-box">
       <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-200">
@@ -416,7 +430,7 @@
     </div>
   </div>
 
-  <!-- 6. Edit Transaction Modal -->
+  <!-- 3. Edit Transaction Modal -->
   <div id="editTxModal" class="hidden modal-backdrop">
     <div class="modal-box">
       <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-200">
@@ -441,7 +455,7 @@
     </div>
   </div>
 
-  <!-- 7. Financial Freedom Info Modal -->
+  <!-- 4. Financial Freedom Info Modal -->
   <div id="ffInfoModal" class="hidden modal-backdrop">
     <div class="modal-box">
       <div class="flex justify-between items-center mb-2 pb-2 border-b border-slate-200">
@@ -456,7 +470,7 @@
     </div>
   </div>
 
-  <!-- 8. Add Goal Modal -->
+  <!-- 5. Add Goal Modal -->
   <div id="goalModal" class="hidden modal-backdrop">
     <div class="modal-box">
       <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-200">
@@ -476,24 +490,29 @@
     </div>
   </div>
 
-  <!-- 9. AI Coach Centered Pop-up Modal -->
-  <div id="aiCoachModal" class="hidden modal-backdrop">
+  <!-- 6. In-App Delete Confirmation Modal -->
+  <div id="confirmDeleteModal" class="hidden modal-backdrop">
     <div class="modal-box">
-      <div class="flex justify-between items-center mb-2 pb-2 border-b border-slate-200">
-        <h3 class="font-bold text-sm text-slate-800 flex items-center gap-1.5">
-          <i class="fa-solid fa-sparkles text-emerald-600"></i> SaveWise AI Coach
-        </h3>
-        <button type="button" class="close-modal text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+      <div class="flex items-center gap-2.5 mb-2">
+        <div class="w-9 h-9 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600 shrink-0">
+          <i class="fa-solid fa-trash-can text-sm"></i>
+        </div>
+        <h3 id="confirmDeleteTitle" class="font-bold text-sm text-slate-800">Confirm Delete</h3>
       </div>
-      <div id="aiCoachResponse" class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-xl p-3 max-h-60 overflow-y-auto whitespace-pre-line mb-3">
-        Tap "Analyze My Finances" to get personalized insights on your spending anomalies and goal pace.
+      <p id="confirmDeleteMessage" class="text-xs text-slate-600 mb-4 leading-relaxed">
+        Are you sure you want to delete this item? This action cannot be undone.
+      </p>
+      <div class="flex gap-2">
+        <button type="button" id="cancelDeleteBtn" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition">
+          Cancel
+        </button>
+        <button type="button" id="confirmDeleteBtn" class="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-xl text-xs transition">
+          Delete
+        </button>
       </div>
-      <button type="button" id="runAiCoachBtn" class="w-full py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl text-sm transition">
-        Analyze My Finances
-      </button>
     </div>
   </div>
 
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>
