@@ -293,8 +293,8 @@ function renderHome() {
   document.getElementById('stmtActive').textContent = fmt(data.active);
   document.getElementById('stmtPassive').textContent = fmt(data.passive);
   document.getElementById('stmtAllowance').textContent = fmt(data.allowance);
-  document.getElementById('stmtTotalIncome').textContent = fmt(data.totalIncome);
-  document.getElementById('stmtTotalExpenses').textContent = fmt(data.totalExpenses);
+  document.getElementById('stmtTotalIncome').textContent = `+${fmt(data.totalIncome)}`;
+  document.getElementById('stmtTotalExpenses').textContent = `-${fmt(data.totalExpenses)}`;
 
   const netEl = document.getElementById('stmtNetIncome');
   netEl.textContent = `${data.net >= 0 ? '+' : '-'}${fmt(data.net)}`;
@@ -640,6 +640,16 @@ function openEditModal(id) {
   document.getElementById('editTxDate').value = tx.date;
   document.getElementById('editTxDateDisplay').textContent = formatDatePretty(tx.date);
   document.getElementById('editTxNote').value = tx.note || '';
+
+  const editIncomeTypeWrapper = document.getElementById('editIncomeTypeWrapper');
+  const showIncomeType = tx.type === 'income' && !tx.isAllowance && tx.incomeType !== 'allowance';
+  editIncomeTypeWrapper.classList.toggle('hidden', !showIncomeType);
+  if (showIncomeType) {
+    const currentType = tx.incomeType === 'passive' ? 'passive' : 'active';
+    const radio = document.querySelector(`input[name="editIncomeType"][value="${currentType}"]`);
+    if (radio) radio.checked = true;
+  }
+
   openModal('editTxModal');
 }
 
@@ -844,6 +854,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     tx.category = document.getElementById('editTxCategory').value.trim() || tx.category;
     tx.date = document.getElementById('editTxDate').value || tx.date;
     tx.note = document.getElementById('editTxNote').value.trim();
+
+    if (tx.type === 'income' && !tx.isAllowance && tx.incomeType !== 'allowance') {
+      const selectedType = document.querySelector('input[name="editIncomeType"]:checked')?.value;
+      if (selectedType === 'active' || selectedType === 'passive') {
+        tx.incomeType = selectedType;
+      }
+    }
+
     await saveData();
     closeAllModals();
     renderAll();
