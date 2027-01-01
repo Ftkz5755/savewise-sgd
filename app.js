@@ -48,6 +48,7 @@ let calTargetDisplay = null;
 let calViewYear = new Date().getFullYear();
 let calViewMonth = new Date().getMonth();
 let mpViewYear = new Date().getFullYear();
+let pendingDeleteAction = null;
 
 // ==================== STORAGE & SYNC ====================
 async function loadData() {
@@ -138,25 +139,67 @@ function getLastNMonths(endYm, n) {
   return res;
 }
 
-function getAllActiveMonths() {
-  const months = new Set(state.transactions.map(t => t.date.slice(0, 7)));
-  months.add(selectedMonth);
-  return Array.from(months).sort();
+// Savings only start from the month of the user's FIRST manual transaction (expense or income)
+function getSavingsMonths() {
+  const manualTxs = state.transactions.filter(t => !t.isAllowance);
+  if (manualTxs.length === 0) return [];
+
+  const manualMonths = manualTxs.map(t => t.date.slice(0, 7)).sort();
+  const firstMonth = manualMonths[0];
+  const lastManualMonth = manualMonths[manualMonths.length - 1];
+  const endMonth = selectedMonth > lastManualMonth ? selectedMonth : lastManualMonth;
+
+  const months = [];
+  let [y, m] = firstMonth.split('-').map(Number);
+  const [endY, endM] = endMonth.split('-').map(Number);
+  while (y < endY || (y === endY && m <= endM)) {
+    months.push(`${y}-${String(m).padStart(2, '0')}`);
+    m++;
+    if (m > 12) { m = 1; y++; }
+  }
+  return months;
 }
 
 function calcAllTimeSavings() {
-  return getAllActiveMonths().reduce((sum, ym) => sum + getMonthTotals(ym).net, 0);
+  const months = getSavingsMonths();
+  if (months.length === 0) return 0;
+  return months.reduce((sum, ym) => sum + getMonthTotals(ym).net, 0);
 }
 
-// ==================== CENTERED MODAL HELPERS ====================
+// ==================== POPOVER & MODAL HELPERS ====================
+function closeAllHeaderPopovers() {
+  document.querySelectorAll('.header-popover').forEach(p => p.classList.add('hidden'));
+}
+
+function toggleHeaderPopover(id) {
+  const el = document.getElementById(id);
+  const isHidden = el.classList.contains('hidden');
+  closeAllHeaderPopovers();
+  closeAiWidget();
+  if (isHidden) el.classList.remove('hidden');
+}
+
+function closeAiWidget() {
+  document.getElementById('aiCoachWidget')?.classList.add('hidden');
+}
+
 function closeAllModals() {
   document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
 }
 
 function openModal(id) {
+  closeAllHeaderPopovers();
+  closeAiWidget();
   closeAllModals();
   const el = document.getElementById(id);
   if (el) el.classList.remove('hidden');
+}
+
+function openConfirmDelete(title, message, onConfirm) {
+  pendingDeleteAction = onConfirm;
+  document.getElementById('confirmDeleteTitle').textContent = title;
+  document.getElementById('confirmDeleteMessage').textContent = message;
+  document.getElementById('confirmDeleteModal').classList.remove('hidden');
 }
 
 // ==================== CUSTOM CALENDAR & MONTH PICKER ====================
@@ -167,12 +210,12 @@ function renderMonthPickerGrid() {
   grid.innerHTML = names.map((n, idx) => {
     const ym = `${mpViewYear}-${String(idx + 1).padStart(2, '0')}`;
     const active = ym === selectedMonth;
-    return `<button type="button" data-ym="${ym}" class="py-2 rounded-lg text-xs font-semibold transition ${active ? 'bg-emerald-600 text-white' : 'bg-slate-50 hover:bg-emerald-50 text-slate-700'}">${n}</button>`;
+    return `<button type="button" data-ym="${ym}" class="py-1.5 rounded-lg text-xs font-semibold transition ${active ? 'bg-emerald-600 text-white' : 'bg-slate-50 hover:bg-emerald-50 text-slate-700'}">${n}</button>`;
   }).join('');
   grid.querySelectorAll('[data-ym]').forEach(btn => {
     btn.onclick = () => {
       selectedMonth = btn.dataset.ym;
-      closeAllModals();
+      closeAllHeaderPopovers();
       renderAll();
     };
   });
@@ -354,7 +397,6 @@ function renderDoughnutWithLegend(canvasId, legendId, key, items) {
   }).join('') : `<p class="text-slate-400 italic text-xs">No data recorded yet.</p>`;
 }
 
-// Aligned 3-month pill-bar table: gray boxes for prior, green box for current, thin divider between rows
 function renderCategoryTrends(headerId, containerId, btnId, type, isExpanded, toggleKey) {
   const [m1, m2, m3] = getLastNMonths(selectedMonth, 3);
   document.getElementById(headerId).innerHTML = `
@@ -364,7 +406,6 @@ function renderCategoryTrends(headerId, containerId, btnId, type, isExpanded, to
     <span class="text-center">${formatMonthShort(m3)}</span>
     <span class="text-right">Growth</span>`;
 
-  // Combine saved categories AND any category present on transactions
   const savedCats = type === 'expense' ? state.expenseCategories : state.incomeCategories;
   const txCats = state.transactions.filter(t => t.type === type).map(t => t.category);
   const allCats = Array.from(new Set([...savedCats, ...txCats]));
@@ -490,21 +531,24 @@ function renderGoalsTab() {
     <p>Total Expenses (${formatMonthShort(selectedMonth)}): <strong>${fmt(data.totalExpenses)}</strong></p>
     <p>Coverage: <strong class="text-emerald-600">${ffRatio.toFixed(1)}%</strong></p>`;
 
+  const savingsMonths = getSavingsMonths();
   const allTime = calcAllTimeSavings();
   document.getElementById('allTimeSavingsValue').innerHTML = `${allTime < 0 ? '-' : ''}${fmt(allTime)} <span class="currency-code-label text-sm font-medium text-emerald-100">${state.currency}</span>`;
 
   let running = 0;
-  document.getElementById('savingsGrowthBody').innerHTML = getAllActiveMonths().map(ym => {
-    const net = getMonthTotals(ym).net;
-    running += net;
-    const netColor = net >= 0 ? 'text-emerald-600' : 'text-rose-500';
-    return `
-      <tr>
-        <td class="py-2 text-slate-700">${formatMonthShort(ym)} ${ym.slice(0, 4)}</td>
-        <td class="py-2 text-right font-semibold ${netColor}">${net >= 0 ? '+' : '-'}${fmt(net)}</td>
-        <td class="py-2 text-right font-medium text-slate-800">${running < 0 ? '-' : ''}${fmt(running)}</td>
-      </tr>`;
-  }).join('');
+  document.getElementById('savingsGrowthBody').innerHTML = savingsMonths.length
+    ? savingsMonths.map(ym => {
+        const net = getMonthTotals(ym).net;
+        running += net;
+        const netColor = net >= 0 ? 'text-emerald-600' : 'text-rose-500';
+        return `
+          <tr>
+            <td class="py-2 text-slate-700">${formatMonthShort(ym)} ${ym.slice(0, 4)}</td>
+            <td class="py-2 text-right font-semibold ${netColor}">${net >= 0 ? '+' : '-'}${fmt(net)}</td>
+            <td class="py-2 text-right font-medium text-slate-800">${running < 0 ? '-' : ''}${fmt(running)}</td>
+          </tr>`;
+      }).join('')
+    : `<tr><td colspan="3" class="py-3 text-center text-slate-400 italic">Add your first expense or income to start tracking savings.</td></tr>`;
 
   const goalsEl = document.getElementById('goalsList');
   goalsEl.innerHTML = state.goals.length ? state.goals.map(g => {
@@ -513,7 +557,7 @@ function renderGoalsTab() {
       <div>
         <div class="flex justify-between items-baseline mb-1">
           <span class="font-semibold text-sm text-slate-800">${g.name}</span>
-          <button data-del-goal="${g.id}" class="text-[11px] text-slate-300 hover:text-rose-500"><i class="fa-solid fa-trash"></i></button>
+          <button data-del-goal="${g.id}" class="text-[11px] text-slate-300 hover:text-rose-500 p-1"><i class="fa-solid fa-trash"></i></button>
         </div>
         <div class="flex justify-between text-[11px] mb-1">
           <span class="text-slate-500">${fmt(Math.max(0, allTime))} / ${fmt(g.target)} • <strong class="text-emerald-600">${pct.toFixed(1)}%</strong></span>
@@ -526,10 +570,18 @@ function renderGoalsTab() {
   }).join('') : `<p class="text-xs text-slate-400 italic text-center py-2">No goals yet. Tap "+ Add Goal" to create one.</p>`;
 
   goalsEl.querySelectorAll('[data-del-goal]').forEach(btn => {
-    btn.onclick = async () => {
-      state.goals = state.goals.filter(g => g.id !== btn.dataset.delGoal);
-      await saveData();
-      renderGoalsTab();
+    btn.onclick = () => {
+      const goal = state.goals.find(g => g.id === btn.dataset.delGoal);
+      if (!goal) return;
+      openConfirmDelete(
+        'Delete Goal',
+        `Are you sure you want to delete "${goal.name}"? This action cannot be undone.`,
+        async () => {
+          state.goals = state.goals.filter(g => g.id !== goal.id);
+          await saveData();
+          renderGoalsTab();
+        }
+      );
     };
   });
 }
@@ -611,22 +663,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderAll();
   }
 
-  // Header buttons now open strictly centered modals
-  document.getElementById('monthPickerBtn').onclick = () => {
+  // Top-bar dropdown popovers (no backdrop blur)
+  document.getElementById('monthPickerBtn').onclick = (e) => {
+    e.stopPropagation();
     mpViewYear = Number(selectedMonth.slice(0, 4));
     renderMonthPickerGrid();
-    openModal('monthPickerModal');
+    toggleHeaderPopover('monthPickerPopover');
   };
   document.getElementById('mpPrevYear').onclick = () => { mpViewYear--; renderMonthPickerGrid(); };
   document.getElementById('mpNextYear').onclick = () => { mpViewYear++; renderMonthPickerGrid(); };
 
-  document.getElementById('notifBtn').onclick = () => openModal('notifModal');
+  document.getElementById('notifBtn').onclick = (e) => {
+    e.stopPropagation();
+    toggleHeaderPopover('notifPopover');
+  };
   document.getElementById('clearNotifBtn').onclick = () => {
     document.getElementById('notifBadge').classList.add('hidden');
-    closeAllModals();
+    closeAllHeaderPopovers();
   };
 
-  document.getElementById('profileBtn').onclick = () => openModal('profileModal');
+  document.getElementById('profileBtn').onclick = (e) => {
+    e.stopPropagation();
+    toggleHeaderPopover('profilePopover');
+  };
+  document.getElementById('closeProfilePopover').onclick = closeAllHeaderPopovers;
+
+  // Prevent clicks inside popovers or AI chatbox from closing them
+  document.querySelectorAll('.header-popover').forEach(p => {
+    p.onclick = (e) => e.stopPropagation();
+  });
+  document.getElementById('aiCoachWidget').onclick = (e) => e.stopPropagation();
+
+  // Click anywhere outside to close top-bar popovers and AI chatbox
+  document.addEventListener('click', () => {
+    closeAllHeaderPopovers();
+    closeAiWidget();
+  });
 
   // Auth Actions
   document.getElementById('loginBtn').onclick = async () => {
@@ -657,7 +729,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (auth) await signOut(auth);
   };
 
-  // Currency & Allowance inside Profile Modal
+  // Currency & Allowance inside Profile Popover
   document.getElementById('currencySelect').onchange = async (e) => {
     state.currency = e.target.value;
     await saveData();
@@ -763,7 +835,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderAll();
   };
 
-  // Edit / Delete Transaction
+  // Edit / Delete Transaction (with in-app confirmation modal)
   document.getElementById('saveEditTxBtn').onclick = async () => {
     const id = document.getElementById('editTxId').value;
     const tx = state.transactions.find(t => t.id === id);
@@ -776,15 +848,36 @@ document.addEventListener('DOMContentLoaded', async () => {
     closeAllModals();
     renderAll();
   };
-  document.getElementById('deleteEditTxBtn').onclick = async () => {
+  document.getElementById('deleteEditTxBtn').onclick = () => {
     const id = document.getElementById('editTxId').value;
-    state.transactions = state.transactions.filter(t => t.id !== id);
-    await saveData();
-    closeAllModals();
-    renderAll();
+    const tx = state.transactions.find(t => t.id === id);
+    if (!tx) return;
+    const label = tx.note || tx.category;
+    openConfirmDelete(
+      'Delete Transaction',
+      `Are you sure you want to delete "${label}" (${fmt(tx.amount)})? This action cannot be undone.`,
+      async () => {
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        await saveData();
+        closeAllModals();
+        renderAll();
+      }
+    );
   };
 
-  // Close buttons & click-outside-backdrop-to-close
+  // Confirmation Modal Buttons
+  document.getElementById('cancelDeleteBtn').onclick = () => {
+    pendingDeleteAction = null;
+    document.getElementById('confirmDeleteModal').classList.add('hidden');
+  };
+  document.getElementById('confirmDeleteBtn').onclick = async () => {
+    const action = pendingDeleteAction;
+    pendingDeleteAction = null;
+    document.getElementById('confirmDeleteModal').classList.add('hidden');
+    if (action) await action();
+  };
+
+  // Close buttons & click-outside-backdrop-to-close for centered modals
   document.querySelectorAll('.close-modal').forEach(b => b.onclick = (e) => {
     const modal = e.target.closest('.modal-backdrop');
     if (modal) modal.classList.add('hidden');
@@ -814,8 +907,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderGoalsTab();
   };
 
-  // AI Coach Centered Modal
-  document.getElementById('openAiCoachBtn').onclick = () => openModal('aiCoachModal');
+  // Floating AI Coach Chat Widget
+  document.getElementById('openAiCoachBtn').onclick = (e) => {
+    e.stopPropagation();
+    closeAllHeaderPopovers();
+    document.getElementById('aiCoachWidget').classList.toggle('hidden');
+  };
+  document.getElementById('closeAiCoachBtn').onclick = closeAiWidget;
+
   document.getElementById('runAiCoachBtn').onclick = async () => {
     const box = document.getElementById('aiCoachResponse');
     const data = getMonthTotals(selectedMonth);
