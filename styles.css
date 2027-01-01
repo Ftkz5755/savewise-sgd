@@ -138,6 +138,16 @@ input[type=number] {
   z-index: 100 !important;
 }
 
+/* Ensure Calendar modal always floats above Goal and Edit Transaction modals */
+#calendarModal {
+  z-index: 120 !important;
+}
+
+/* Ensure Delete Confirmation modal always floats above all other modals */
+#confirmDeleteModal {
+  z-index: 130 !important;
+}
+
 .modal-backdrop.hidden {
   display: none !important;
 }
