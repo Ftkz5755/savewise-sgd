@@ -1,0 +1,143 @@
+body {
+  background-color: #f1f5f9;
+}
+
+/* Remove number input hover spinners/sliders everywhere */
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type=number] {
+  -moz-appearance: textfield;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1rem;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+}
+
+.card-highlight {
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 1rem;
+  border: 1.5px solid #6ee7b7;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
+}
+
+.card-highlight-tinted {
+  background: #ecfdf5;
+  border-radius: 1rem;
+  padding: 1rem;
+  border: 1.5px solid #6ee7b7;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
+}
+
+/* Strictly aligned 3-month comparison grid with thin gray row dividers */
+.trend-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr 1fr 1fr;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.trend-row {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.55rem 0;
+}
+.trend-row:last-child {
+  border-bottom: none;
+}
+
+.pill-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 1.45rem;
+  padding: 0.2rem 0.25rem;
+  border-radius: 0.4rem;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.pill-prev {
+  background-color: #94a3b8;
+  color: #ffffff;
+}
+
+.pill-curr {
+  background-color: #10b981;
+  color: #ffffff;
+}
+
+.pill-zero {
+  background-color: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+/* Every single pop-up is strictly centered on screen */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 100;
+}
+
+.modal-backdrop.hidden {
+  display: none !important;
+}
+
+.modal-box {
+  background: #ffffff;
+  width: 100%;
+  max-width: 22rem;
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 1.25rem;
+  padding: 1.25rem;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.22);
+}
+
+.nav-btn.active {
+  color: #059669;
+}
+
+/* Custom Calendar Grid */
+.cal-day {
+  width: 2.1rem;
+  height: 2.1rem;
+  margin: 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.cal-day:hover {
+  background: #ecfdf5;
+  color: #047857;
+}
+.cal-day.selected {
+  background: #059669;
+  color: #ffffff;
+  font-weight: 700;
+}
+.cal-day.today {
+  border: 1.5px solid #10b981;
+}
