@@ -82,17 +82,60 @@ input[type=number] {
   border: 1px solid #e2e8f0;
 }
 
-/* Every single pop-up is strictly centered on screen */
-.modal-backdrop {
+/* Top-bar dropdown popovers anchored below each icon (no screen blur) */
+.header-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  background: #ffffff;
+  border-radius: 1rem;
+  padding: 0.9rem;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 14px 28px -6px rgba(15, 23, 42, 0.18);
+  z-index: 60;
+}
+
+.header-popover.hidden {
+  display: none !important;
+}
+
+/* Floating AI Coach chatbox anchored beside/above the button (no screen blur) */
+.ai-chat-widget {
   position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
+  bottom: 8.1rem;
+  right: 1rem;
+  width: min(20rem, calc(100vw - 2rem));
+  background: #ffffff;
+  border-radius: 1.15rem;
+  border: 1.5px solid #cbd5e1;
+  box-shadow: 0 18px 34px -8px rgba(15, 23, 42, 0.22);
+  z-index: 60;
+  overflow: hidden;
+}
+
+.ai-chat-widget.hidden {
+  display: none !important;
+}
+
+/* Centered floating modals for forms, calendar, info, and delete confirmation */
+.modal-backdrop {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  background: rgba(15, 23, 42, 0.45) !important;
   backdrop-filter: blur(2px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
-  z-index: 100;
+  -webkit-backdrop-filter: blur(2px);
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 1rem !important;
+  margin: 0 !important;
+  z-index: 100 !important;
 }
 
 .modal-backdrop.hidden {
@@ -100,15 +143,17 @@ input[type=number] {
 }
 
 .modal-box {
-  background: #ffffff;
-  width: 100%;
-  max-width: 22rem;
-  max-height: 88vh;
-  overflow-y: auto;
-  border-radius: 1.25rem;
-  padding: 1.25rem;
-  border: 1.5px solid #cbd5e1;
-  box-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.22);
+  position: relative !important;
+  background: #ffffff !important;
+  width: 100% !important;
+  max-width: 22rem !important;
+  max-height: 85vh !important;
+  overflow-y: auto !important;
+  border-radius: 1.25rem !important;
+  padding: 1.25rem !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 20px 30px -10px rgba(15, 23, 42, 0.25) !important;
+  margin: auto !important;
 }
 
 .nav-btn.active {
